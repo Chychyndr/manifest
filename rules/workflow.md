@@ -8,3 +8,5 @@
 - Keep changes small and cohesive. No scope creep, speculative abstractions, dependency churn, or unrequested feature changes.
 - Open a draft PR while work is ongoing. Mark ready for review only when criteria and required checks are satisfied; list blockers honestly.
 - Review the actual diff and test results for the submitted commit. Keep PRs concise: change, reason, evidence, limitations.
+
+- Record substantive changes in CHANGELOG.md and plan a release after major changes; follow [release rules](releases.md).

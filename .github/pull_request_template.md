@@ -14,3 +14,5 @@ Closes #
 - [ ] Regression coverage and docs reviewed
 - [ ] Type and area labels assigned
 - [ ] No secrets or unapproved changes
+
+- [ ] Changelog updated for substantive changes; release impact assessed
