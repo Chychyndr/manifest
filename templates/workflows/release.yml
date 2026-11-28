@@ -1,0 +1,63 @@
+name: Publish release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Prepared release tag (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
+      commit:
+        description: Reviewed full SHA on the default branch
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify commit and prepared notes
+        env:
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          test "$COMMIT" = "$GITHUB_SHA"
+          python3 .manifest/scripts/release.py notes "$VERSION"
+      # Add dependency/service setup here as required by this project.
+      - run: python3 .manifest/scripts/manifest.py run .
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    # Configure required reviewers for the release environment if additional approval is needed.
+    environment: release
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Publish approved release
+        env:
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$COMMIT" = "$GITHUB_SHA"
+          python3 .manifest/scripts/release.py notes "$VERSION" > "$RUNNER_TEMP/release-notes.md"
+          # Refuse existing tags and releases; never overwrite or move them.
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+            echo "Tag already exists"; exit 1
+          else
+            status=$?
+            test "$status" -eq 2
+          fi
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --title "$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes

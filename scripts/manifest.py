@@ -10,6 +10,8 @@ import sys
 import tomllib
 from pathlib import Path, PurePosixPath
 
+from release import validate_pin, verified_pin, version
+
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ".manifest/state.json"
 
@@ -70,6 +72,8 @@ def read_state(root: Path) -> dict:
     state = json.loads(path.read_text(encoding="utf-8"))
     if state.get("schema") != 1 or not isinstance(state.get("files"), dict):
         raise ValueError("Invalid installation state")
+    if state.get("release") is not None:
+        validate_pin(state["release"])
     for rel, sha in state["files"].items():
         if not (rel == "AGENTS.md" or rel.startswith(".manifest/") or rel.startswith(".agents/skills/manifest-")) or rel == STATE:
             raise ValueError(f"Invalid managed path: {rel}")
@@ -86,7 +90,7 @@ def desired(source: Path, profiles: list[str]) -> dict[str, bytes]:
     if unknown:
         raise ValueError(f"Unknown profiles: {sorted(unknown)}")
     out = {}
-    for rel in ("manifest.toml", "skills.lock", "scripts/manifest.py"):
+    for rel in ("manifest.toml", "skills.lock", "scripts/manifest.py", "scripts/release.py"):
         out[f".manifest/{rel}"] = (source / rel).read_bytes()
     for folder in ("rules", "templates"):
         for path in sorted((source / folder).rglob("*")):
@@ -106,13 +110,23 @@ def desired(source: Path, profiles: list[str]) -> dict[str, bytes]:
     return out
 
 
-def install(root: Path, profiles: list[str], dry_run: bool = False, source: Path = ROOT) -> list[str]:
+def install(root: Path, profiles: list[str] | None, dry_run: bool = False, source: Path = ROOT, *, pin: dict | None = None, allow_downgrade: bool = False) -> list[str]:
     root = root.resolve()
     if not root.is_dir() or root == source.resolve():
         raise ValueError("Choose an existing project directory other than the manifest source")
     state = read_state(root)
     previous = state["files"]
-    profiles = sorted(set(profiles))
+    if pin is not None:
+        validate_pin(pin)
+    prior_pin = state.get("release")
+    if prior_pin is not None:
+        if pin is None:
+            raise ValueError("Pinned installations require a verified release checkout")
+        if pin["version"] == prior_pin["version"] and pin["commit"] != prior_pin["commit"]:
+            raise ValueError("Release tag was moved; refusing update")
+        if version(pin["version"]) < version(prior_pin["version"]) and not allow_downgrade:
+            raise ValueError("Downgrade requires --allow-downgrade")
+    profiles = sorted(set(state["profiles"] if profiles is None else profiles))
     out = desired(source, profiles)
     root_agents = target_path(root, "AGENTS.md")
     create_agents = not root_agents.exists()
@@ -143,7 +157,7 @@ def install(root: Path, profiles: list[str], dry_run: bool = False, source: Path
         operations.append((rel, "remove" if wanted is None else "write"))
     if conflicts:
         raise ValueError("Local changes/collisions: " + ", ".join(conflicts))
-    new_state = {"schema": 1, "profiles": profiles, "files": {k: digest(v) for k, v in sorted(out.items())}}
+    new_state = {"schema": 1, "release": pin, "profiles": profiles, "files": {k: digest(v) for k, v in sorted(out.items())}}
     for rel, action in operations:
         print(f"{action}: {rel}")
         if dry_run:
@@ -209,7 +223,11 @@ def main() -> int:
         p = sub.add_parser(name)
         p.add_argument("target", type=Path)
         if name == "install":
-            p.add_argument("--profile", action="append", default=[])
+            p.add_argument("--profile", action="append")
+            p.add_argument("--core-only", action="store_true")
+            p.add_argument("--release")
+            p.add_argument("--commit")
+            p.add_argument("--allow-downgrade", action="store_true")
             p.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     try:
@@ -217,7 +235,12 @@ def main() -> int:
             validate()
             print("Manifest source is valid")
         elif args.action == "install":
-            install(args.target, args.profile, args.dry_run)
+            if bool(args.release) != bool(args.commit):
+                raise ValueError("--release and --commit must be provided together")
+            if args.core_only and args.profile:
+                raise ValueError("Choose profiles or --core-only")
+            pin = verified_pin(ROOT, args.release, args.commit) if args.release else None
+            install(args.target, [] if args.core_only else args.profile, args.dry_run, pin=pin, allow_downgrade=args.allow_downgrade)
         elif args.action == "check":
             check(args.target.resolve())
         else:
