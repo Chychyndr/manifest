@@ -1,0 +1,31 @@
+{
+  "tools": "uv, Ruff, pytest, Pyright",
+  "checks": [
+    [
+      "uv",
+      "run",
+      "ruff",
+      "check",
+      "."
+    ],
+    [
+      "uv",
+      "run",
+      "ruff",
+      "format",
+      "--check",
+      "."
+    ],
+    [
+      "uv",
+      "run",
+      "pytest"
+    ],
+    [
+      "uv",
+      "run",
+      "pyright"
+    ]
+  ],
+  "notes": "Use pyproject.toml and uv.lock; add only appropriate development dependencies. For library or standalone script projects, test a minimal real invocation."
+}

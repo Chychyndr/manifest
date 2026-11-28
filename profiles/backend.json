@@ -1,0 +1,5 @@
+{
+  "tools": "Stack-specific unit and integration tests",
+  "checks": [],
+  "notes": "Verify auth, API contract, validation, persistence, transactions, migrations and failure paths. Use isolated test data and the real database engine when behavior depends on it."
+}

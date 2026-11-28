@@ -1,0 +1,5 @@
+{
+  "tools": "Mocked transport, integration tests",
+  "checks": [],
+  "notes": "Test handlers, state transitions, permissions, callbacks, retries, idempotency and error handling. Never require production bot credentials in tests."
+}

@@ -1,0 +1,18 @@
+[submodule "vendor/ub-mode"]
+	path = vendor/ub-mode
+	url = https://github.com/unclebob/ub-mode.git
+[submodule "vendor/modern-web-guidance"]
+	path = vendor/modern-web-guidance
+	url = https://github.com/GoogleChrome/modern-web-guidance.git
+[submodule "vendor/caveman"]
+	path = vendor/caveman
+	url = https://github.com/JuliusBrussee/caveman.git
+[submodule "vendor/humanizer"]
+	path = vendor/humanizer
+	url = https://github.com/blader/humanizer.git
+[submodule "vendor/ponytail"]
+	path = vendor/ponytail
+	url = https://github.com/DietrichGebert/ponytail.git
+[submodule "vendor/impeccable"]
+	path = vendor/impeccable
+	url = https://github.com/pbakaus/impeccable.git

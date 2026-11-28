@@ -1,0 +1,4 @@
+{
+  "commands": [],
+  "note": "Add argv arrays for actual project checks, e.g. [\"uv\", \"run\", \"pytest\"]. Commands run only on explicit request."
+}

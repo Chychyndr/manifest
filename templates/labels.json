@@ -1,0 +1,21 @@
+{
+  "types": [
+    "bug",
+    "feature",
+    "enhancement",
+    "documentation",
+    "chore"
+  ],
+  "areas": [
+    "area:frontend",
+    "area:backend",
+    "area:tests",
+    "area:ci",
+    "area:security",
+    "area:docs",
+    "area:dependencies",
+    "area:manifest",
+    "area:design",
+    "area:data"
+  ]
+}

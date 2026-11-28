@@ -1,0 +1,5 @@
+{
+  "tools": "Gradle, JUnit",
+  "checks": [],
+  "notes": "Use the checked-in Gradle wrapper (gradlew.bat on Windows); run test, lint, and assemble tasks for supported variants. Test device behavior when applicable."
+}

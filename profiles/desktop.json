@@ -1,0 +1,5 @@
+{
+  "tools": "dotnet test or stack-specific tests",
+  "checks": [],
+  "notes": "For .NET use dotnet test; test Windows/macOS only as supported. Check packaging, paths, DPI, permissions, first launch and keyboard interaction."
+}

@@ -1,0 +1,5 @@
+{
+  "tools": "Browser, Playwright, axe-core, Lighthouse",
+  "checks": [],
+  "notes": "No build system required. Configure project-specific browser checks for critical pages, links, assets, overflow, responsiveness, accessibility and performance when relevant."
+}
