@@ -1,0 +1,5 @@
+{
+  "tools": "Schema validation, fixture tests, provenance audits",
+  "checks": [],
+  "notes": "Verify source, date, scope, units and uncertainty for claims. Separate unknown from zero; preserve raw data and documented transformations. Test reproducibility and calculation invariants."
+}

@@ -1,0 +1,221 @@
+"""Dependency-free manifest installer and integrity checker."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[1]
+STATE = ".manifest/state.json"
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def target_path(root: Path, rel: str) -> Path:
+    part = PurePosixPath(rel)
+    if not rel or part.is_absolute() or ".." in part.parts or "\\" in rel or ":" in rel:
+        raise ValueError(f"Unsafe path: {rel}")
+    path = root
+    for name in part.parts:
+        path = path / name
+        if path.is_symlink():
+            raise ValueError(f"Symlink not allowed: {path}")
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError(f"Path escapes project: {rel}")
+    return path
+
+
+def config(source: Path) -> dict:
+    with (source / "manifest.toml").open("rb") as f:
+        return tomllib.load(f)
+
+
+def validate(source: Path = ROOT) -> None:
+    cfg = config(source)
+    lock = json.loads((source / "skills.lock").read_text(encoding="utf-8"))
+    if cfg["schema"] != 1 or lock["schema"] != 1 or sorted(cfg["skills"]) != sorted(lock["skills"]):
+        raise ValueError("Manifest/skill inventory mismatch")
+    for key in ("profiles", "skills"):
+        values = cfg[key]
+        if len(values) != len(set(values)) or any(not re.fullmatch(r"[a-z][a-z0-9-]*", s) for s in values):
+            raise ValueError(f"Invalid {key}")
+    for name in cfg["skills"]:
+        data = (source / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+        if not data.startswith(f"---\nname: manifest-{name}\n") or "description:" not in data:
+            raise ValueError(f"Invalid skill: {name}")
+    for name in cfg["profiles"]:
+        p = json.loads((source / "profiles" / f"{name}.json").read_text(encoding="utf-8"))
+        commands(p["checks"])
+    if not (source / "rules" / "workflow.md").is_file():
+        raise ValueError("Missing workflow rules")
+
+
+def commands(items: object) -> list[list[str]]:
+    if not isinstance(items, list) or any(not isinstance(c, list) or not c or any(not isinstance(s, str) or not s or "\x00" in s for s in c) for c in items):
+        raise ValueError("Commands must be non-empty argv arrays")
+    return items
+
+
+def read_state(root: Path) -> dict:
+    path = target_path(root, STATE)
+    if not path.exists():
+        return {"schema": 1, "profiles": [], "files": {}}
+    state = json.loads(path.read_text(encoding="utf-8"))
+    if state.get("schema") != 1 or not isinstance(state.get("files"), dict):
+        raise ValueError("Invalid installation state")
+    for rel, sha in state["files"].items():
+        if not (rel == "AGENTS.md" or rel.startswith(".manifest/") or rel.startswith(".agents/skills/manifest-")) or rel == STATE:
+            raise ValueError(f"Invalid managed path: {rel}")
+        target_path(root, rel)
+        if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+            raise ValueError("Invalid file hash")
+    return state
+
+
+def desired(source: Path, profiles: list[str]) -> dict[str, bytes]:
+    validate(source)
+    cfg = config(source)
+    unknown = set(profiles) - set(cfg["profiles"])
+    if unknown:
+        raise ValueError(f"Unknown profiles: {sorted(unknown)}")
+    out = {}
+    for rel in ("manifest.toml", "skills.lock", "scripts/manifest.py"):
+        out[f".manifest/{rel}"] = (source / rel).read_bytes()
+    for folder in ("rules", "templates"):
+        for path in sorted((source / folder).rglob("*")):
+            if path.is_file():
+                out[f".manifest/{path.relative_to(source).as_posix()}"] = path.read_bytes()
+    for name in profiles:
+        rel = f"profiles/{name}.json"
+        out[f".manifest/{rel}"] = (source / rel).read_bytes()
+    # All small local skills are available for on-demand discovery.
+    for name in cfg["skills"]:
+        rel = f"skills/{name}/SKILL.md"
+        out[f".agents/skills/manifest-{name}/SKILL.md"] = (source / rel).read_bytes()
+    lines = ["# Shared development rules", "", "Read applicable shared rules before editing:"]
+    lines += [f"- [ {p.stem} ](rules/{p.name})" for p in sorted((source / "rules").glob("*.md"))]
+    lines += ["", "Always activate manifest-caveman and manifest-humanizer. For code changes use manifest-ub-mode and manifest-ponytail. Other skills activate by description; read only relevant skills in ../.agents/skills/manifest-*/SKILL.md.", "", "Selected profiles: " + (", ".join(profiles) or "core only") + ".", "Read selected profiles under profiles/. The project's existing commands and approved requirements take precedence. Do not claim unrun checks passed."]
+    out[".manifest/AGENTS.md"] = ("\n".join(lines) + "\n").encode()
+    return out
+
+
+def install(root: Path, profiles: list[str], dry_run: bool = False, source: Path = ROOT) -> list[str]:
+    root = root.resolve()
+    if not root.is_dir() or root == source.resolve():
+        raise ValueError("Choose an existing project directory other than the manifest source")
+    state = read_state(root)
+    previous = state["files"]
+    profiles = sorted(set(profiles))
+    out = desired(source, profiles)
+    root_agents = target_path(root, "AGENTS.md")
+    if "AGENTS.md" in previous or not root_agents.exists():
+        out["AGENTS.md"] = (source / "templates/AGENTS.md").read_bytes()
+    else:
+        print("Preserving project AGENTS.md; ensure it links to .manifest/AGENTS.md")
+    operations = []
+    conflicts = []
+    for rel in sorted(set(previous) | set(out)):
+        path = target_path(root, rel)
+        if path.exists() and not path.is_file():
+            conflicts.append(rel)
+            continue
+        # Catch existing non-directory parents before making any writes.
+        if any(parent.exists() and not parent.is_dir() for parent in path.parents if parent != root.parent):
+            conflicts.append(rel)
+            continue
+        current = digest(path.read_bytes()) if path.exists() else None
+        wanted = digest(out[rel]) if rel in out else None
+        if current == wanted:
+            continue
+        if current is not None and previous.get(rel) != current:
+            conflicts.append(rel)
+            continue
+        operations.append((rel, "remove" if wanted is None else "write"))
+    if conflicts:
+        raise ValueError("Local changes/collisions: " + ", ".join(conflicts))
+    new_state = {"schema": 1, "profiles": profiles, "files": {k: digest(v) for k, v in sorted(out.items())}}
+    for rel, action in operations:
+        print(f"{action}: {rel}")
+        if dry_run:
+            continue
+        path = target_path(root, rel)
+        if action == "remove":
+            path.unlink()
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(out[rel])
+    if not dry_run:
+        path = target_path(root, STATE)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(new_state, indent=2) + "\n", encoding="utf-8")
+    return [f"{a}: {r}" for r, a in operations]
+
+
+def check(root: Path) -> None:
+    if not target_path(root, STATE).is_file():
+        raise ValueError("Manifest is not installed")
+    state = read_state(root)
+    if not state["files"]:
+        raise ValueError("Empty installation")
+    bad = []
+    for rel, sha in state["files"].items():
+        path = target_path(root, rel)
+        if not path.is_file() or digest(path.read_bytes()) != sha:
+            bad.append(rel)
+    if bad:
+        raise ValueError("Managed files changed or missing: " + ", ".join(bad))
+    agents = target_path(root, "AGENTS.md")
+    if not agents.is_file() or ".manifest/AGENTS.md" not in agents.read_text(encoding="utf-8"):
+        raise ValueError("Project AGENTS.md must link to .manifest/AGENTS.md")
+    print(f"Verified {len(state['files'])} managed files")
+
+
+def run(root: Path) -> None:
+    check(root)
+    path = target_path(root, ".manifest/project-checks.json")
+    if not path.is_file():
+        raise ValueError("Configure .manifest/project-checks.json explicitly")
+    checks = commands(json.loads(path.read_text(encoding="utf-8"))["commands"])
+    if not checks:
+        raise ValueError("No project checks configured")
+    for argv in checks:
+        print("Running:", argv, flush=True)
+        subprocess.run(argv, cwd=root, check=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("validate")
+    for name in ("install", "check", "run"):
+        p = sub.add_parser(name)
+        p.add_argument("target", type=Path)
+        if name == "install":
+            p.add_argument("--profile", action="append", default=[])
+            p.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    try:
+        if args.action == "validate":
+            validate()
+            print("Manifest source is valid")
+        elif args.action == "install":
+            install(args.target, args.profile, args.dry_run)
+        elif args.action == "check":
+            check(args.target.resolve())
+        else:
+            run(args.target.resolve())
+    except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

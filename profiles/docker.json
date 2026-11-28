@@ -1,0 +1,5 @@
+{
+  "tools": "Docker Compose, Trivy",
+  "checks": [],
+  "notes": "Validate docker compose config, build and smoke-test containers when affected. Scan images or filesystem with Trivy. Never print interpolated secrets in public logs."
+}

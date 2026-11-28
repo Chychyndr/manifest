@@ -1,0 +1,14 @@
+name: Manifest checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: manifest-check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    # Replace MANIFEST_COMMIT with the reviewed full commit SHA.
+    uses: Chychyndr/manifest/.github/workflows/reusable-check.yml@MANIFEST_COMMIT

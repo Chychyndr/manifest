@@ -1,0 +1,21 @@
+{
+  "tools": "ESLint, Prettier, Vitest, Playwright, axe-core, Lighthouse",
+  "checks": [
+    [
+      "npm",
+      "run",
+      "lint"
+    ],
+    [
+      "npm",
+      "run",
+      "test"
+    ],
+    [
+      "npm",
+      "run",
+      "build"
+    ]
+  ],
+  "notes": "Use the existing package manager and lockfile. Configure a non-watch test script, type checking and browser tests as needed. Inspect screenshots."
+}

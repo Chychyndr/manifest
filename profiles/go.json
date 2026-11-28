@@ -1,0 +1,16 @@
+{
+  "tools": "go test, go vet, gofmt",
+  "checks": [
+    [
+      "go",
+      "test",
+      "./..."
+    ],
+    [
+      "go",
+      "vet",
+      "./..."
+    ]
+  ],
+  "notes": "Check gofmt, race tests for concurrent code, and cross-platform builds as appropriate."
+}

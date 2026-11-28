@@ -1,0 +1,32 @@
+name: Label pull requests
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Metadata only: never check out or execute PR code.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh label create area:docs --color 0075ca --repo "$REPO" --force
+          gh label create area:ci --color 5319e7 --repo "$REPO" --force
+          gh label create area:manifest --color 0e8a16 --repo "$REPO" --force
+          paths=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+          if printf '%s\n' "$paths" | grep -qE '^(.github/|templates/workflows/)'; then
+            gh pr edit "$PR" --repo "$REPO" --add-label area:ci
+          fi
+          if printf '%s\n' "$paths" | grep -qE '\.md$'; then
+            gh pr edit "$PR" --repo "$REPO" --add-label area:docs
+          fi
+          if printf '%s\n' "$paths" | grep -qE '^(scripts/|skills/|rules/|profiles/|tests/|manifest\.toml|skills\.lock)'; then
+            gh pr edit "$PR" --repo "$REPO" --add-label area:manifest
+          fi

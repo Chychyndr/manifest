@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "kind": "manifest-authored",
+  "revision": 1,
+  "skills": [
+    "caveman",
+    "context-canary",
+    "deslopify",
+    "humanizer",
+    "impeccable",
+    "junior-to-senior",
+    "last-20-percent",
+    "loop-factory",
+    "modern-web-guidance",
+    "parallel-work",
+    "ponytail",
+    "security-review",
+    "ub-mode"
+  ],
+  "note": "These are original local playbooks, not copies of similarly named upstream skills. Pin the containing Git commit for exact versions."
+}
