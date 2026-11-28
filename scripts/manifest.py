@@ -15,7 +15,7 @@ STATE = ".manifest/state.json"
 
 
 def digest(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def target_path(root: Path, rel: str) -> Path:
@@ -172,6 +172,9 @@ def check(root: Path) -> None:
     state = read_state(root)
     if not state["files"]:
         raise ValueError("Empty installation")
+    required = {".manifest/AGENTS.md", ".manifest/manifest.toml", ".manifest/skills.lock", ".manifest/scripts/manifest.py"}
+    if not required.issubset(state["files"]):
+        raise ValueError("Incomplete installation inventory")
     bad = []
     for rel, sha in state["files"].items():
         path = target_path(root, rel)

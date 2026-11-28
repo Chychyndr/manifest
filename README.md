@@ -14,9 +14,9 @@ uv run --no-project --python 3.12 python scripts/manifest.py install ../my-proje
 uv run --no-project --python 3.12 python scripts/manifest.py install ../my-project --profile python --profile backend
 ```
 
-The installer creates .manifest/ and namespaced .agents/skills/manifest-* files, and creates a root AGENTS.md only if missing. Existing project instructions are preserved: add a link to .manifest/AGENTS.md yourself if necessary. Templates are staged under .manifest/templates/; copy and adapt deliberately. No dependencies, hooks, remote changes or project workflows are enabled automatically.
+The installer creates .manifest/ and namespaced .agents/skills/manifest-* files, and creates a root AGENTS.md only if missing. Root instructions remain project-owned and editable after creation. Existing project instructions are preserved: add a link to .manifest/AGENTS.md yourself if necessary. Templates are staged under .manifest/templates/; copy and adapt deliberately. No dependencies, hooks, remote changes or project workflows are enabled automatically.
 
-Re-run install from a reviewed newer checkout with the desired profiles to update. A dry run reports the plan; local changes to managed files or collisions stop installation. Keep .manifest/state.json tracked with managed files. Never copy secrets into it.
+Re-run install from a reviewed newer checkout with the desired profiles to update. A dry run reports the plan; local changes to managed files or collisions stop installation. Keep .manifest/state.json tracked with managed files. Hashes normalize CRLF/LF for Windows and Linux checkouts; they detect drift, not malicious edits to both files and state. Never copy secrets into it.
 
 ## Checks
 

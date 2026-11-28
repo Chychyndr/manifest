@@ -32,6 +32,20 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(manifest.install(self.root, ["go", "python"]), [])
         self.assertEqual(manifest.read_state(self.root)["profiles"], ["go", "python"])
 
+    def test_generated_root_agents_are_editable(self):
+        manifest.install(self.root, [])
+        path = self.root / "AGENTS.md"
+        path.write_text(path.read_text() + "\nLocal project rule\n", encoding="utf-8")
+        manifest.install(self.root, ["go"])
+        manifest.check(self.root)
+        self.assertIn("Local project rule", path.read_text())
+
+    def test_cross_platform_line_endings(self):
+        manifest.install(self.root, [])
+        path = self.root / ".manifest/rules/workflow.md"
+        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        manifest.check(self.root)
+
     def test_profile_removal(self):
         manifest.install(self.root, ["python", "go"])
         manifest.install(self.root, ["python"])
