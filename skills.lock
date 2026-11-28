@@ -25,7 +25,13 @@
       "commit": "3da62bf3fcfd2034de41f30d920d2739e566171f",
       "path": "SKILL.md",
       "license": "MIT",
-      "blobSha": "9ac940b23b61d77e8e5192721d7b6066357f892c"
+      "blobSha": "9ac940b23b61d77e8e5192721d7b6066357f892c",
+      "notices": [
+        {
+          "path": "licenses/upstream/ub-mode/LICENSE",
+          "blobSha": "28dd8b5d6311ca1aaa71276043c0e975dc9e9766"
+        }
+      ]
     },
     {
       "name": "modern-web-guidance",
@@ -33,7 +39,13 @@
       "commit": "4dd968349e54ca45a05dd5c818fb035c9054b022",
       "path": "skills/modern-web-guidance/SKILL.md",
       "license": "Apache-2.0",
-      "blobSha": "fdab1a72680427bcbe179c1b4bc344c6621ef001"
+      "blobSha": "fdab1a72680427bcbe179c1b4bc344c6621ef001",
+      "notices": [
+        {
+          "path": "licenses/upstream/modern-web-guidance/LICENSE",
+          "blobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        }
+      ]
     },
     {
       "name": "caveman",
@@ -41,7 +53,17 @@
       "commit": "b4ee71d557d96e3cbc14f88fa6e953a1362865f5",
       "path": "skills/caveman/SKILL.md",
       "license": "Apache-2.0",
-      "blobSha": "9a94044529e5ee1576361c891b4a271504518e6f"
+      "blobSha": "9a94044529e5ee1576361c891b4a271504518e6f",
+      "notices": [
+        {
+          "path": "licenses/upstream/caveman/LICENSE",
+          "blobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "path": "licenses/upstream/caveman/NOTICE",
+          "blobSha": "5b6c03199300662964c1c27906d9bdff47349e26"
+        }
+      ]
     },
     {
       "name": "humanizer",
@@ -49,7 +71,13 @@
       "commit": "b48c832f0f809c1b5658edbb838c2521b72f2413",
       "path": "SKILL.md",
       "license": "MIT",
-      "blobSha": "175bf05f45ae3bf566059a560467166d93a9599c"
+      "blobSha": "175bf05f45ae3bf566059a560467166d93a9599c",
+      "notices": [
+        {
+          "path": "licenses/upstream/humanizer/LICENSE",
+          "blobSha": "625297fb778f32eb39d3a5b97e3e3b611b7304d6"
+        }
+      ]
     },
     {
       "name": "ponytail",
@@ -57,7 +85,13 @@
       "commit": "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846",
       "path": "skills/ponytail/SKILL.md",
       "license": "MIT",
-      "blobSha": "d64edd32265ba21cbf5270158f04e97d96925f27"
+      "blobSha": "d64edd32265ba21cbf5270158f04e97d96925f27",
+      "notices": [
+        {
+          "path": "licenses/upstream/ponytail/LICENSE",
+          "blobSha": "715d483338cea4365f0d91a27799cf61226d6bcf"
+        }
+      ]
     },
     {
       "name": "impeccable",
@@ -65,7 +99,17 @@
       "commit": "d41d9860b0094dcb68030657da63461212835aaa",
       "path": ".agents/skills/impeccable/SKILL.md",
       "license": "Apache-2.0",
-      "blobSha": "0e93bf813444c2116dcff342cb22c031ace7f210"
+      "blobSha": "0e93bf813444c2116dcff342cb22c031ace7f210",
+      "notices": [
+        {
+          "path": "licenses/upstream/impeccable/LICENSE",
+          "blobSha": "bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9"
+        },
+        {
+          "path": "licenses/upstream/impeccable/NOTICE.md",
+          "blobSha": "0468271c904ae334cfaf27da6f8df3d5f419a1f0"
+        }
+      ]
     }
   ]
 }
