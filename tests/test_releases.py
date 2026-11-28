@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import subprocess
+import shutil
 import sys
 import tempfile
 import unittest
@@ -93,6 +94,49 @@ class ReleaseTests(unittest.TestCase):
 
 
 class FreshProjectSmokeTests(unittest.TestCase):
+    def test_real_git_release_update_and_rollback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "manifest"
+            source.mkdir()
+            for name in ("rules", "templates", "skills", "profiles", "scripts"):
+                shutil.copytree(manifest.ROOT / name, source / name, ignore=shutil.ignore_patterns("__pycache__"))
+            for name in ("manifest.toml", "skills.lock", ".gitignore"):
+                shutil.copy2(manifest.ROOT / name, source / name)
+            def git(*args):
+                return release.git(source, *args)
+            git("init")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            git("add", ".")
+            git("commit", "-m", "First fixture release")
+            git("tag", "v0.1.0")
+            sha1 = git("rev-parse", "HEAD")
+            rule = source / "rules/workflow.md"
+            rule.write_text(rule.read_text() + "\nNew fixture rule.\n")
+            git("add", "rules/workflow.md")
+            git("commit", "-m", "Second fixture release")
+            git("tag", "v0.2.0")
+            sha2 = git("rev-parse", "HEAD")
+            for name, profiles in (("python", ["python"]), ("web", ["static-web"]), ("backend", ["python", "backend", "docker"])):
+                with self.subTest(project=name):
+                    target = root / name
+                    target.mkdir()
+                    (target / "README.md").write_text("Unmanaged project content")
+                    def install(tag, sha, *args):
+                        git("checkout", "--detach", tag)
+                        subprocess.run([sys.executable, str(source / "scripts/manifest.py"), "install", str(target), "--release", tag, "--commit", sha, *args], check=True, capture_output=True, text=True)
+                    install("v0.1.0", sha1, *[arg for profile in profiles for arg in ("--profile", profile)])
+                    installed_rule = target / ".manifest/rules/workflow.md"
+                    original = installed_rule.read_bytes()
+                    install("v0.2.0", sha2)
+                    self.assertIn("New fixture rule.", installed_rule.read_text())
+                    self.assertEqual(manifest.read_state(target)["profiles"], sorted(profiles))
+                    install("v0.1.0", sha1, "--allow-downgrade")
+                    self.assertEqual(installed_rule.read_bytes(), original)
+                    manifest.check(target)
+                    self.assertEqual((target / "README.md").read_text(), "Unmanaged project content")
+
     def test_fresh_consumers(self):
         fixtures = [
             ("python", ["python"], "app.py", "assert 2 + 2 == 4\n", [sys.executable, "app.py"]),

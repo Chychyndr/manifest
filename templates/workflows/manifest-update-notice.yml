@@ -24,7 +24,8 @@ jobs:
         run: |
           latest=$(gh release list --repo Chychyndr/manifest --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
           if [ -z "$latest" ]; then exit 0; fi
-          if [ "$(python3 .manifest/scripts/release.py available "$latest")" != yes ]; then exit 0; fi
+          available=$(python3 .manifest/scripts/release.py available "$latest")
+          if [ "$available" != yes ]; then exit 0; fi
           title="Update manifest to $latest"
           count=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "$title in:title" --json title --jq "map(select(.title == \"$title\")) | length")
           if [ "$count" -ne 0 ]; then exit 0; fi

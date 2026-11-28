@@ -53,6 +53,8 @@ jobs:
         run: |
           test "$COMMIT" = "$GITHUB_SHA"
           python3 .manifest/scripts/release.py notes "$VERSION" > "$RUNNER_TEMP/release-notes.md"
+          # Authenticate read-only tag lookup for private consumer repositories.
+          gh auth setup-git
           # Refuse existing tags and releases; never overwrite or move them.
           if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
             echo "Tag already exists"; exit 1
