@@ -115,10 +115,13 @@ def install(root: Path, profiles: list[str], dry_run: bool = False, source: Path
     profiles = sorted(set(profiles))
     out = desired(source, profiles)
     root_agents = target_path(root, "AGENTS.md")
-    if "AGENTS.md" in previous or not root_agents.exists():
-        out["AGENTS.md"] = (source / "templates/AGENTS.md").read_bytes()
-    else:
+    create_agents = not root_agents.exists()
+    if root_agents.exists() and not root_agents.is_file():
+        raise ValueError("AGENTS.md must be a regular file")
+    if not create_agents:
         print("Preserving project AGENTS.md; ensure it links to .manifest/AGENTS.md")
+    # Root instructions are project-owned, including ones generated on first install.
+    previous = {k: v for k, v in previous.items() if k != "AGENTS.md"}
     operations = []
     conflicts = []
     for rel in sorted(set(previous) | set(out)):
@@ -151,6 +154,11 @@ def install(root: Path, profiles: list[str], dry_run: bool = False, source: Path
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(out[rel])
+    if create_agents:
+        print("write: AGENTS.md (project-owned)")
+        if not dry_run:
+            root_agents.write_bytes((source / "templates/AGENTS.md").read_bytes())
+        operations.append(("AGENTS.md", "write"))
     if not dry_run:
         path = target_path(root, STATE)
         path.parent.mkdir(parents=True, exist_ok=True)
