@@ -22,7 +22,7 @@ Re-run install from a reviewed newer checkout with the desired profiles to updat
 
 See [release rules](rules/releases.md) and [consumer update instructions](rules/consumer-updates.md). For a pinned installation use `--release vX.Y.Z --commit FULL_SHA` from the matching clean Git checkout. An omitted profile list preserves existing profiles; `--core-only` explicitly removes them. Opt-in templates support weekly update notices and manually approved draft update PRs.
 
-Prepare releases by recording changes in CHANGELOG.md, then `python scripts/release.py prepare vX.Y.Z` and commit the prepared changelog in a reviewed PR. After merge, run **Publish release** in Actions on the default branch with the prepared tag and exact commit SHA. It verifies the release commit, runs tests, and publishes only on successful checks. Configure required reviewers for the `release` environment if desired. Never move tags; use a corrective release. No release is created by a normal push.
+Prepare releases by recording changes in CHANGELOG.md, then `python scripts/release.py prepare vX.Y.Z` and commit the prepared changelog in a reviewed PR. After merge, run **Publish release** in Actions on the default branch with the prepared tag and exact commit SHA. It verifies the release commit, runs tests, and publishes only on successful checks. Configure required reviewers for the `release` environment if desired. Never move tags; use a corrective release. No release is created by a normal push. The first v1.0.0 notes are prepared; after review and merge, dispatch Publish release with the merged main commit SHA. Do not prepare the same version again.
 
 ## Checks
 
