@@ -1,6 +1,6 @@
 # Optional original upstream skills
 
-The local manifest-* playbooks provide the lightweight default. Six complete upstream repositories are pinned as Git submodules for projects that need their original instructions and supporting files. The catalog in ../skills.lock records the exact public commit, skill path, license and Git blob SHA. Upstream licenses and notices remain in those repositories; the manifest MIT license applies only to local work.
+The local manifest-* playbooks provide the lightweight default. Six complete upstream repositories are pinned as Git submodules for projects that need their original instructions and supporting files. The catalog in ../skills.lock records the exact public commit, skill path, license and Git blob SHA. Exact upstream license and notice files are also distributed under licenses/upstream/ (installed at .manifest/licenses/upstream/); their source blob hashes are recorded in skills.lock. The manifest MIT license applies only to local work. If copying original skill files, preserve all applicable upstream notices and attribution alongside them.
 
 From a reviewed manifest checkout, initialize only the original you need, for example:
 
