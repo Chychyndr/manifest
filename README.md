@@ -58,7 +58,7 @@ Combine profiles freely; do not install tools irrelevant to the project.
 - **manifest-security-review** — Auth, secrets, networking, deployment, dependencies, storage, permissions or sensitive data changes.
 - **manifest-parallel-work** — Two or more independent changes when delegation is available.
 
-These concise, independently authored local playbooks are not official upstream skills with similar names. See skills.lock for inventory and provenance. If a project needs an original external skill, verify its source, license, complete supporting files and immutable revision before importing it. Never execute hooks automatically.
+These concise, independently authored local playbooks are not official upstream skills with similar names. See skills.lock for inventory and provenance. Six original upstream skills are available as optional, pinned Git submodules. See [upstream skills](rules/upstream-skills.md) for selective initialization and licenses. Never execute hooks automatically.
 
 ## Contributing
 
