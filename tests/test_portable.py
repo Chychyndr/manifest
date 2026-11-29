@@ -63,6 +63,34 @@ class PortableTests(unittest.TestCase):
             self.assertFalse((self.target / path).exists())
         self.assertTrue((self.target / "AGENTS.md").exists())
 
+    def test_compact_install_and_verbose_plan(self):
+        operations = manifest.install(self.target, ["python"], dry_run=True, agents=["all"])
+        self.assertGreater(len(operations), 30)
+        self.assertLess(len(self.output.getvalue()), 500)
+        self.assertEqual(list(self.target.iterdir()), [])
+        self.output.seek(0)
+        self.output.truncate(0)
+        manifest.install(self.target, ["python"], dry_run=True, agents=["all"], verbose=True)
+        self.assertIn("write: CLAUDE.md", self.output.getvalue())
+
+    def test_context_stats_reports_bytes(self):
+        manifest.install(self.target, ["python"])
+        cli = self.target / ".manifest/scripts/manifest.py"
+        raw = subprocess.check_output([sys.executable, str(cli), "context", str(self.target), "--task", "code", "--stats"], text=True)
+        stats = json.loads(raw)
+        self.assertEqual(stats["files"], len(stats["paths"]))
+        self.assertEqual(stats["bytes"], sum((self.target / p).stat().st_size for p in stats["paths"]))
+        self.assertNotIn(".manifest/rules/releases.md", stats["paths"])
+
+    def test_missing_selected_inventory_fails(self):
+        manifest.install(self.target, [], agents=["claude"])
+        path = self.target / manifest.STATE
+        state = json.loads(path.read_text())
+        state["files"].pop("CLAUDE.md")
+        path.write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError, "Incomplete installation inventory"):
+            manifest.check(self.target)
+
     def test_existing_adapter_conflict_no_writes(self):
         custom = self.target / "CLAUDE.md"
         custom.write_text("Project-owned instructions")

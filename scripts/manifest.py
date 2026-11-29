@@ -146,7 +146,7 @@ def desired(source: Path, profiles: list[str], agents: list[str] | None = None, 
     return out
 
 
-def install(root: Path, profiles: list[str] | None, dry_run: bool = False, source: Path = ROOT, *, pin: dict | None = None, allow_downgrade: bool = False, agents: list[str] | None = None, originals: list[str] | None = None) -> list[str]:
+def install(root: Path, profiles: list[str] | None, dry_run: bool = False, source: Path = ROOT, *, pin: dict | None = None, allow_downgrade: bool = False, agents: list[str] | None = None, originals: list[str] | None = None, verbose: bool = False) -> list[str]:
     root = root.resolve()
     if not root.is_dir() or root == source.resolve():
         raise ValueError("Choose an existing project directory other than the manifest source")
@@ -196,8 +196,10 @@ def install(root: Path, profiles: list[str] | None, dry_run: bool = False, sourc
     if conflicts:
         raise ValueError("Local changes/collisions: " + ", ".join(conflicts))
     new_state = {"schema": 1, "release": pin, "profiles": profiles, "agents": agents, "originals": originals, "files": {k: digest(v) for k, v in sorted(out.items())}}
+    print(f"{'Dry run' if dry_run else 'Install'}: {len(operations)} managed changes ({sum(a == 'write' for _, a in operations)} writes, {sum(a == 'remove' for _, a in operations)} removals)")
     for rel, action in operations:
-        print(f"{action}: {rel}")
+        if verbose:
+            print(f"{action}: {rel}")
         if dry_run:
             continue
         path = target_path(root, rel)
@@ -211,6 +213,8 @@ def install(root: Path, profiles: list[str] | None, dry_run: bool = False, sourc
         if not dry_run:
             root_agents.write_bytes((source / "templates/AGENTS.md").read_bytes())
         operations.append(("AGENTS.md", "write"))
+    if operations and not verbose:
+        print("Use --verbose with --dry-run for the complete path list.")
     if not dry_run:
         path = target_path(root, STATE)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -225,6 +229,13 @@ def check(root: Path) -> None:
     if not state["files"]:
         raise ValueError("Empty installation")
     required = {".manifest/AGENTS.md", ".manifest/manifest.toml", ".manifest/skills.lock", ".manifest/scripts/manifest.py"}
+    if "agents" in state and "originals" in state:
+        cfg = config(root / ".manifest")
+        required.update({".manifest/LICENSE", ".manifest/scripts/portable.py", ".manifest/rules/context.md", ".manifest/rules/agents.md"})
+        required.update(f".manifest/profiles/{name}.json" for name in state["profiles"])
+        required.update(f".agents/skills/manifest-{name}/SKILL.md" for name in cfg["skills"])
+        required.update(portable.ADAPTERS[name] for name in portable.selected_agents(state["agents"]))
+        required.update(f".manifest/originals/{name}/SKILL.md" for name in portable.checked_names(root / ".manifest", state["originals"]))
     if not required.issubset(state["files"]):
         raise ValueError("Incomplete installation inventory")
     bad = []
@@ -327,6 +338,7 @@ def stage_update(root: Path) -> None:
         candidates.add("AGENTS.md")
     else:
         candidates.discard("AGENTS.md")
+    stage = []
     for rel in sorted(candidates):
         if not managed_path(rel):
             raise ValueError(f"Invalid update path: {rel}")
@@ -334,7 +346,9 @@ def stage_update(root: Path) -> None:
         if is_cache(rel):
             continue
         if path.is_file() or rel in tracked:
-            git("add", "-A", "--", rel)
+            stage.append(rel)
+    for start in range(0, len(stage), 50):
+        git("add", "-A", "--", *stage[start:start + 50])
 
 
 def main() -> int:
@@ -350,6 +364,7 @@ def main() -> int:
             p.add_argument("--latest")
         if name == "context":
             p.add_argument("--task", action="append", choices=sorted(portable.TASKS), required=True)
+            p.add_argument("--stats", action="store_true")
         if name == "install":
             p.add_argument("--profile", action="append")
             p.add_argument("--detect", action="store_true")
@@ -362,6 +377,7 @@ def main() -> int:
             p.add_argument("--commit")
             p.add_argument("--allow-downgrade", action="store_true")
             p.add_argument("--dry-run", action="store_true")
+            p.add_argument("--verbose", action="store_true")
     p = sub.add_parser("upstream")
     p.add_argument("names", nargs="*")
     p.add_argument("--init", action="store_true")
@@ -381,7 +397,7 @@ def main() -> int:
                 raise ValueError("Choose a selection or its removal flag")
             pin = verified_pin(ROOT, args.release, args.commit) if args.release else None
             profiles = [] if args.core_only else list(portable.detect(args.target.resolve())) if args.detect else args.profile
-            install(args.target, profiles, args.dry_run, pin=pin, allow_downgrade=args.allow_downgrade, agents=[] if args.no_agents else args.agent, originals=[] if args.no_originals else args.original)
+            install(args.target, profiles, args.dry_run, pin=pin, allow_downgrade=args.allow_downgrade, agents=[] if args.no_agents else args.agent, originals=[] if args.no_originals else args.original, verbose=args.verbose)
         elif args.action == "check":
             check(args.target.resolve())
         elif args.action == "stage-update":
@@ -393,7 +409,12 @@ def main() -> int:
         elif args.action == "context":
             root = args.target.resolve()
             cfg = config(root / ".manifest")
-            print("\n".join(portable.context_paths(args.task, set(cfg["skills"]))))
+            paths = portable.context_paths(args.task, set(cfg["skills"]))
+            if args.stats:
+                sizes = {rel: target_path(root, rel).stat().st_size for rel in paths}
+                print(json.dumps({"files": len(sizes), "bytes": sum(sizes.values()), "paths": sizes}, indent=2))
+            else:
+                print("\n".join(paths))
         elif args.action == "upstream":
             if args.selected and args.names:
                 raise ValueError("Choose explicit original names or --selected")

@@ -2,11 +2,19 @@
 
 ## [Unreleased]
 
+## [v1.1.0] - 2026-11-29
+
 ### Added
 - Portable agent entrypoints, task-specific context selection, profile detection and offline diagnostics.
 - Opt-in verified original skills with preserved references and licenses.
 - Concise test output, conditional quality checks and optional dependency update configuration.
 - Release-only cross-platform validation and upstream pin checks.
+
+### Changed
+- Keep ordinary PR checks on one Linux runner, with optional native adapters and original skills disabled by default. Summarize install plans and test output; provide full paths and logs on request.
+
+### Upgrade
+- Previous selections remain unchanged unless explicitly updated. Existing consumers may adopt the new update/release workflow templates after review; rollback across v1.1.0 is safest by reverting the update PR.
 
 ## [v1.0.2] - 2026-11-29
 

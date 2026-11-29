@@ -29,10 +29,10 @@ python scripts/manifest.py install ../my-project --detect --agent all
 python scripts/manifest.py upstream impeccable --init
 python scripts/manifest.py install ../my-project --original impeccable
 python ../my-project/.manifest/scripts/manifest.py doctor ../my-project
-python ../my-project/.manifest/scripts/manifest.py context ../my-project --task ui
+python ../my-project/.manifest/scripts/manifest.py context ../my-project --task ui --stats
 ````
 
-Use a matching --release/--commit pair on every pinned install/update. Detection proposes profiles from bounded project markers; manual profiles remain authoritative (ambiguous domains such as research require explicit selection; Telegram bots can be suggested from known dependency markers). Doctor is read-only and offline; pass --latest vX.Y.Z for an explicit version comparison. Use run --verbose to stream full logs; normal runs summarize successes and retain bounded failure output plus a local log. Optional original skills are copied only after explicit selection and verification. Existing selections persist unless explicitly changed. See [upstream skills](rules/upstream-skills.md). Copy and adapt the optional Dependabot template only for ecosystems in use.
+Use a matching --release/--commit pair on every pinned install/update. Detection proposes profiles from bounded project markers; manual profiles remain authoritative (ambiguous domains such as research require explicit selection; Telegram bots can be suggested from known dependency markers). Install and update output is compact; use --dry-run --verbose to review every changed path. Context --stats reports selected file sizes, not model token counts. Doctor is read-only and offline; pass --latest vX.Y.Z for an explicit version comparison. Use run --verbose to stream full logs; normal runs summarize successes and retain bounded failure output plus a local log. Optional original skills are copied only after explicit selection and verification. Existing selections persist unless explicitly changed. See [upstream skills](rules/upstream-skills.md). Copy and adapt the optional Dependabot template only for ecosystems in use.
 
 ## Releases and updates
 
