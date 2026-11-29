@@ -22,6 +22,22 @@ class ManifestTests(unittest.TestCase):
     def test_source(self):
         manifest.validate()
 
+    def test_license_and_upstream_notices(self):
+        project_license = self.root / "LICENSE"
+        project_license.write_text("Project-owned license")
+        manifest.install(self.root, [])
+        self.assertEqual(project_license.read_text(), "Project-owned license")
+        self.assertEqual((self.root / ".manifest/LICENSE").read_bytes(), (manifest.ROOT / "LICENSE").read_bytes())
+        lock = json.loads((manifest.ROOT / "skills.lock").read_text())
+        for upstream in lock["upstream"]:
+            for notice in upstream["notices"]:
+                rel = notice["path"]
+                self.assertEqual((self.root / ".manifest" / rel).read_bytes(), (manifest.ROOT / rel).read_bytes())
+        manifest.check(self.root)
+        (self.root / ".manifest/LICENSE").unlink()
+        with self.assertRaises(ValueError):
+            manifest.check(self.root)
+
     def test_dry_run(self):
         self.assertTrue(manifest.install(self.root, ["python"], True))
         self.assertEqual(list(self.root.iterdir()), [])

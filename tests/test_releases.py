@@ -99,9 +99,9 @@ class FreshProjectSmokeTests(unittest.TestCase):
             root = Path(directory)
             source = root / "manifest"
             source.mkdir()
-            for name in ("rules", "templates", "skills", "profiles", "scripts"):
+            for name in ("rules", "templates", "skills", "profiles", "scripts", "licenses"):
                 shutil.copytree(manifest.ROOT / name, source / name, ignore=shutil.ignore_patterns("__pycache__"))
-            for name in ("manifest.toml", "skills.lock", ".gitignore"):
+            for name in ("manifest.toml", "skills.lock", ".gitignore", "LICENSE"):
                 shutil.copy2(manifest.ROOT / name, source / name)
             def git(*args):
                 return release.git(source, *args)

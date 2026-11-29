@@ -10,6 +10,7 @@ import sys
 import tomllib
 from pathlib import Path, PurePosixPath
 
+sys.dont_write_bytecode = True
 from release import validate_pin, verified_pin, version
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,6 +56,18 @@ def validate(source: Path = ROOT) -> None:
     for name in cfg["profiles"]:
         p = json.loads((source / "profiles" / f"{name}.json").read_text(encoding="utf-8"))
         commands(p["checks"])
+    if not (source / "LICENSE").is_file():
+        raise ValueError("Missing manifest license")
+    for upstream in lock.get("upstream", []):
+        for notice in upstream["notices"]:
+            path = target_path(source, notice["path"])
+            if not notice["path"].startswith("licenses/upstream/") or not path.is_file():
+                raise ValueError(f"Missing upstream notice: {path}")
+            raw = path.read_bytes()
+            def blob(data: bytes) -> str:
+                return hashlib.sha1(f"blob {len(data)}\x00".encode() + data).hexdigest()
+            if notice["blobSha"] not in (blob(raw), blob(raw.replace(b"\r\n", b"\n"))):
+                raise ValueError(f"Upstream notice differs from pinned source: {path}")
     if not (source / "rules" / "workflow.md").is_file():
         raise ValueError("Missing workflow rules")
 
@@ -83,6 +96,11 @@ def read_state(root: Path) -> dict:
     return state
 
 
+def is_cache(rel: str) -> bool:
+    path = PurePosixPath(rel)
+    return "__pycache__" in path.parts or path.suffix in {".pyc", ".pyo"}
+
+
 def desired(source: Path, profiles: list[str]) -> dict[str, bytes]:
     validate(source)
     cfg = config(source)
@@ -90,11 +108,11 @@ def desired(source: Path, profiles: list[str]) -> dict[str, bytes]:
     if unknown:
         raise ValueError(f"Unknown profiles: {sorted(unknown)}")
     out = {}
-    for rel in ("manifest.toml", "skills.lock", "scripts/manifest.py", "scripts/release.py"):
+    for rel in ("LICENSE", "manifest.toml", "skills.lock", "scripts/manifest.py", "scripts/release.py", "scripts/update-pr.sh"):
         out[f".manifest/{rel}"] = (source / rel).read_bytes()
-    for folder in ("rules", "templates"):
+    for folder in ("rules", "templates", "licenses"):
         for path in sorted((source / folder).rglob("*")):
-            if path.is_file():
+            if path.is_file() and not is_cache(path.relative_to(source).as_posix()):
                 out[f".manifest/{path.relative_to(source).as_posix()}"] = path.read_bytes()
     for name in profiles:
         rel = f"profiles/{name}.json"
@@ -215,11 +233,40 @@ def run(root: Path) -> None:
         subprocess.run(argv, cwd=root, check=True)
 
 
+def stage_update(root: Path) -> None:
+    """Stage only the installed inventory delta, never broad directory paths."""
+    root = root.resolve()
+    check(root)
+    def git(*args: str) -> bytes:
+        return subprocess.check_output(["git", "--literal-pathspecs", *args], cwd=root)
+
+    if git("diff", "--cached", "--name-only", "-z"):
+        raise ValueError("Index must be clean before staging a manifest update")
+    tracked = set(git("ls-files", "-z").decode("utf-8").rstrip("\x00").split("\x00"))
+    old = {}
+    if STATE in tracked:
+        old = json.loads(git("show", f"HEAD:{STATE}"))["files"]
+    current = read_state(root)["files"]
+    candidates = set(old) | set(current) | {STATE}
+    if "AGENTS.md" not in tracked:
+        candidates.add("AGENTS.md")
+    else:
+        candidates.discard("AGENTS.md")
+    for rel in sorted(candidates):
+        if not (rel == "AGENTS.md" or rel.startswith(".manifest/") or rel.startswith(".agents/skills/manifest-")):
+            raise ValueError(f"Invalid update path: {rel}")
+        path = target_path(root, rel)
+        if is_cache(rel):
+            continue
+        if path.is_file() or rel in tracked:
+            git("add", "-A", "--", rel)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("validate")
-    for name in ("install", "check", "run"):
+    for name in ("install", "check", "run", "stage-update"):
         p = sub.add_parser(name)
         p.add_argument("target", type=Path)
         if name == "install":
@@ -243,6 +290,8 @@ def main() -> int:
             install(args.target, [] if args.core_only else args.profile, args.dry_run, pin=pin, allow_downgrade=args.allow_downgrade)
         elif args.action == "check":
             check(args.target.resolve())
+        elif args.action == "stage-update":
+            stage_update(args.target)
         else:
             run(args.target.resolve())
     except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError) as e:
