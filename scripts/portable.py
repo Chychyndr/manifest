@@ -11,6 +11,7 @@ ADAPTERS = {
     "claude": "CLAUDE.md",
     "gemini": "GEMINI.md",
     "copilot": ".github/copilot-instructions.md",
+    "amazon-q": ".amazonq/rules/manifest.md",
 }
 ADAPTER_TEXT = (
     "# Shared project instructions\n\n"
@@ -142,7 +143,7 @@ def verify_upstream(source: Path, names: list[str], *, initialize=False, require
         if vendor.is_symlink():
             raise ValueError(f"Symlinked submodule: {name}")
         if initialize:
-            subprocess.run(["git", "submodule", "update", "--init", "--", rel], cwd=source, check=True)
+            subprocess.run(["git", "submodule", "update", "--init", "--depth", "1", "--", rel], cwd=source, check=True)
         if not (vendor / ".git").exists():
             if require_initialized:
                 raise ValueError(f"Initialize selected submodule first: {name}")

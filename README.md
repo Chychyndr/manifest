@@ -20,7 +20,7 @@ Re-run install from a reviewed newer checkout with the desired profiles to updat
 
 ## Portable agents and low-context tools
 
-AGENTS.md is the single project entrypoint. Codex, Cursor, OpenCode, Amp, Cline, Roo Code, Kilo Code, Windsurf and other compatible agents can read it directly. Add --agent all (or select claude, gemini, copilot individually) to generate lightweight native entrypoints. Other clients can read AGENTS.md manually. See [agent support](rules/agents.md) and [context budget](rules/context.md). No agent-specific runtime, API key or tool dependency is required.
+AGENTS.md is the single project entrypoint. Codex, Cursor, OpenCode, Amp, Cline, Roo Code, Kilo Code, Windsurf, Qwen Code, Junie and other compatible agents can read it directly. Add --agent all (or select claude, gemini, copilot, amazon-q individually) to generate lightweight native entrypoints. Other clients can read AGENTS.md manually. See [agent support](rules/agents.md) and [context budget](rules/context.md). No agent-specific runtime, API key or tool dependency is required.
 
 ```sh
 python scripts/manifest.py detect ../my-project
