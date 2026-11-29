@@ -59,7 +59,7 @@ def detect(root: Path) -> dict[str, list[str]]:
             back = deps & {"express", "fastify", "@nestjs/core", "koa", "hono"}
             if back:
                 add("backend", package)
-            if deps & {"react", "vue", "svelte", "vite", "next", "@angular/core", "astro"} or not back:
+            if deps & {"react", "vue", "svelte", "vite", "next", "@angular/core", "astro", "@sveltejs/kit", "nuxt"} or (folder / "index.html").is_file():
                 add("frontend", package)
         for name in ("vite.config.js", "vite.config.ts"):
             if (folder / name).is_file():

@@ -18,6 +18,14 @@ import portable
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ".manifest/state.json"
+CORE_FILES = ("LICENSE", "manifest.toml", "skills.lock", "scripts/manifest.py", "scripts/release.py", "scripts/update-pr.sh", "scripts/portable.py")
+CORE_RULES = {"workflow", "context", "agents", "dependencies", "consumer-updates", "upstream-skills"}
+CORE_TEMPLATES = (
+    "AGENTS.md", "CHANGELOG.md", "ISSUE_TEMPLATE/bug.md", "ISSUE_TEMPLATE/feature.md",
+    "dependabot.yml", "labels.json", "project-checks.json", "pull_request_template.md",
+    "workflows/manifest-check.yml", "workflows/manifest-update-notice.yml",
+    "workflows/manifest-update.yml", "workflows/release.yml",
+)
 
 
 def digest(data: bytes) -> str:
@@ -71,13 +79,16 @@ def validate(source: Path = ROOT) -> None:
                 return hashlib.sha1(f"blob {len(data)}\x00".encode() + data).hexdigest()
             if notice["blobSha"] not in (blob(raw), blob(raw.replace(b"\r\n", b"\n"))):
                 raise ValueError(f"Upstream notice differs from pinned source: {path}")
-    for name in ("workflow", "context", "agents", "dependencies"):
-        if not (source / "rules" / f"{name}.md").is_file():
-            raise ValueError(f"Missing rule: {name}")
-    for task in portable.TASKS:
-        for item in portable.TASKS[task]:
-            if item not in cfg["skills"] and not (source / "rules" / f"{item}.md").is_file():
-                raise ValueError(f"Invalid task route: {task}/{item}")
+    for rel in sorted(required_core(cfg, lock)):
+        if not target_path(source, rel).is_file():
+            raise ValueError(f"Missing required source file: {rel}")
+
+
+def required_core(cfg: dict, lock: dict) -> set[str]:
+    rules = CORE_RULES | {item for items in portable.TASKS.values() for item in items if item not in cfg["skills"]}
+    return set(CORE_FILES) | {f"rules/{name}.md" for name in rules} | {
+        f"templates/{name}" for name in CORE_TEMPLATES
+    } | {notice["path"] for upstream in lock["upstream"] for notice in upstream["notices"]}
 
 
 def commands(items: object) -> list[list[str]]:
@@ -95,7 +106,7 @@ def read_state(root: Path) -> dict:
     if not path.exists():
         return {"schema": 1, "profiles": [], "files": {}}
     state = json.loads(path.read_text(encoding="utf-8"))
-    if state.get("schema") != 1 or not isinstance(state.get("files"), dict):
+    if not isinstance(state, dict) or state.get("schema") != 1 or not isinstance(state.get("files"), dict) or "profiles" not in state:
         raise ValueError("Invalid installation state")
     if state.get("release") is not None:
         validate_pin(state["release"])
@@ -124,7 +135,7 @@ def desired(source: Path, profiles: list[str], agents: list[str] | None = None, 
     if unknown:
         raise ValueError(f"Unknown profiles: {sorted(unknown)}")
     out = {}
-    for rel in ("LICENSE", "manifest.toml", "skills.lock", "scripts/manifest.py", "scripts/release.py", "scripts/update-pr.sh", "scripts/portable.py"):
+    for rel in CORE_FILES:
         out[f".manifest/{rel}"] = (source / rel).read_bytes()
     for folder in ("rules", "templates", "licenses"):
         for path in sorted((source / folder).rglob("*")):
@@ -229,13 +240,14 @@ def check(root: Path) -> None:
     if not state["files"]:
         raise ValueError("Empty installation")
     required = {".manifest/AGENTS.md", ".manifest/manifest.toml", ".manifest/skills.lock", ".manifest/scripts/manifest.py"}
-    if "agents" in state and "originals" in state:
+    if "agents" in state or "originals" in state or ".manifest/scripts/portable.py" in state["files"]:
         cfg = config(root / ".manifest")
-        required.update({".manifest/LICENSE", ".manifest/scripts/portable.py", ".manifest/rules/context.md", ".manifest/rules/agents.md"})
+        lock = json.loads((root / ".manifest/skills.lock").read_text(encoding="utf-8"))
+        required.update(f".manifest/{rel}" for rel in required_core(cfg, lock))
         required.update(f".manifest/profiles/{name}.json" for name in state["profiles"])
         required.update(f".agents/skills/manifest-{name}/SKILL.md" for name in cfg["skills"])
-        required.update(portable.ADAPTERS[name] for name in portable.selected_agents(state["agents"]))
-        required.update(f".manifest/originals/{name}/SKILL.md" for name in portable.checked_names(root / ".manifest", state["originals"]))
+        required.update(portable.ADAPTERS[name] for name in portable.selected_agents(state.get("agents", [])))
+        required.update(f".manifest/originals/{name}/SKILL.md" for name in portable.checked_names(root / ".manifest", state.get("originals", [])))
     if not required.issubset(state["files"]):
         raise ValueError("Incomplete installation inventory")
     bad = []
@@ -251,14 +263,21 @@ def check(root: Path) -> None:
     print(f"Verified {len(state['files'])} managed files")
 
 
-def run(root: Path, verbose: bool = False) -> None:
-    check(root)
-    path = target_path(root, ".manifest/project-checks.json")
+def project_commands(path: Path) -> list[list[str]]:
     if not path.is_file():
         raise ValueError("Configure .manifest/project-checks.json explicitly")
-    checks = commands(json.loads(path.read_text(encoding="utf-8"))["commands"])
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or "commands" not in data:
+        raise ValueError("Project check configuration must contain commands")
+    checks = commands(data["commands"])
     if not checks:
         raise ValueError("No project checks configured")
+    return checks
+
+
+def run(root: Path, verbose: bool = False) -> None:
+    check(root)
+    checks = project_commands(target_path(root, ".manifest/project-checks.json"))
     for argv in checks:
         print("Running:", argv, flush=True)
         if verbose:
@@ -300,21 +319,21 @@ def doctor(root: Path, latest: str | None = None) -> bool:
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(f"Integrity: {error}")
         ok = False
-    path = target_path(root, ".manifest/project-checks.json")
-    if not path.is_file():
-        print("Project checks: not configured")
-    else:
-        try:
-            for argv in commands(json.loads(path.read_text(encoding="utf-8"))["commands"]):
+    try:
+        path = target_path(root, ".manifest/project-checks.json")
+        if not path.exists():
+            print("Project checks: not configured")
+        else:
+            for argv in project_commands(path):
                 exe = argv[0]
                 local = root / exe
                 explicit_path = "/" in exe or "\\" in exe or Path(exe).is_absolute()
                 if not (shutil.which(str(local)) if explicit_path else shutil.which(exe)):
                     print("Missing configured executable:", exe)
                     ok = False
-        except (ValueError, OSError, KeyError, TypeError) as error:
-            print(f"Project check configuration: {error}")
-            ok = False
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        print(f"Project check configuration: {error}")
+        ok = False
     print("Detected profiles:", ", ".join(portable.detect(root)) or "none")
     return ok
 

@@ -13,6 +13,9 @@
 ### Changed
 - Keep ordinary PR checks on one Linux runner, with optional native adapters and original skills disabled by default. Summarize install plans and test output; provide full paths and logs on request.
 
+### Fixed
+- Detect missing required files even when their inventory entries are removed. Report malformed state and invalid or empty check configurations without a traceback. Require web evidence before suggesting a frontend profile for Node.js projects.
+
 ### Upgrade
 - Previous selections remain unchanged unless explicitly updated. Existing consumers may adopt the new update/release workflow templates after review; rollback across v1.1.0 is safest by reverting the update PR.
 

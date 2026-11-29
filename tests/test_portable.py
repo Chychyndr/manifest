@@ -48,6 +48,22 @@ class PortableTests(unittest.TestCase):
         (self.target / "requirements.txt").write_text("aiogram==3.0")
         self.assertEqual(set(portable.detect(self.target)), {"static-web", "python", "telegram-bot"})
 
+    def test_detect_node_requires_web_evidence(self):
+        package = self.target / "package.json"
+        for data, expected in (
+            ({"bin": "cli.js", "dependencies": {"commander": "*"}}, set()),
+            ({"name": "library", "devDependencies": {"vitest": "*"}}, set()),
+            ({"dependencies": {"express": "*"}}, {"backend"}),
+            ({"dependencies": {"express": "*", "react": "*"}}, {"backend", "frontend"}),
+            ({"dependencies": {"@sveltejs/kit": "*"}}, {"frontend"}),
+        ):
+            with self.subTest(data=data):
+                package.write_text(json.dumps(data))
+                self.assertEqual(set(portable.detect(self.target)), expected)
+        package.write_text("{}")
+        (self.target / "index.html").touch()
+        self.assertEqual(set(portable.detect(self.target)), {"frontend"})
+
     def test_adapters_opt_in_preserve_and_remove(self):
         manifest.install(self.target, [])
         self.assertFalse((self.target / "CLAUDE.md").exists())
@@ -90,6 +106,32 @@ class PortableTests(unittest.TestCase):
         path.write_text(json.dumps(state))
         with self.assertRaisesRegex(ValueError, "Incomplete installation inventory"):
             manifest.check(self.target)
+
+    def test_missing_core_inventory_fails_even_if_file_and_record_removed(self):
+        manifest.install(self.target, [])
+        path = self.target / manifest.STATE
+        original = path.read_bytes()
+        for rel in (
+            ".manifest/rules/security.md",
+            ".manifest/rules/workflow.md",
+            ".manifest/rules/consumer-updates.md",
+            ".manifest/scripts/release.py",
+            ".manifest/templates/workflows/release.yml",
+            ".manifest/licenses/upstream/caveman/NOTICE",
+        ):
+            with self.subTest(rel=rel):
+                file = self.target / rel
+                content = file.read_bytes()
+                state = json.loads(original)
+                state["files"].pop(rel)
+                file.unlink()
+                path.write_text(json.dumps(state))
+                try:
+                    with self.assertRaisesRegex(ValueError, "Incomplete installation inventory"):
+                        manifest.check(self.target)
+                finally:
+                    file.write_bytes(content)
+                    path.write_bytes(original)
 
     def test_existing_adapter_conflict_no_writes(self):
         custom = self.target / "CLAUDE.md"
@@ -135,6 +177,34 @@ class PortableTests(unittest.TestCase):
         checks.write_text(json.dumps({"commands": [["manifest-missing-tool-987654"]]}))
         self.assertFalse(manifest.doctor(self.target))
         self.assertIn("Missing configured executable", self.output.getvalue())
+
+    def test_doctor_corrupt_state_has_no_traceback(self):
+        manifest.install(self.target, [])
+        path = self.target / manifest.STATE
+        cli = self.target / ".manifest/scripts/manifest.py"
+        for raw in ("null", "[]", "42", '"bad"', "{invalid"):
+            with self.subTest(raw=raw):
+                path.write_text(raw)
+                result = subprocess.run([sys.executable, str(cli), "doctor", str(self.target)],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("Integrity:", result.stdout)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(path.read_text(), raw)
+
+    def test_doctor_and_run_reject_invalid_or_empty_checks(self):
+        manifest.install(self.target, [])
+        path = self.target / ".manifest/project-checks.json"
+        for raw in ('{"commands": []}', '{}', 'null', '[]', '{invalid'):
+            with self.subTest(raw=raw):
+                path.write_text(raw)
+                self.assertFalse(manifest.doctor(self.target))
+                with self.assertRaises(ValueError):
+                    manifest.run(self.target)
+        path.unlink()
+        self.assertTrue(manifest.doctor(self.target))
+        with self.assertRaises(ValueError):
+            manifest.run(self.target)
 
     def test_compact_success_and_bounded_failure_logs(self):
         manifest.install(self.target, [])
