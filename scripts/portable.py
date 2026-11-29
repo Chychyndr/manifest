@@ -29,6 +29,8 @@ TASKS = {
     "review": ("quality", "ub-mode", "ponytail"),
     "parallel": ("workflow", "parallel-work"),
     "handoff": ("context", "context-canary"),
+    "dependencies": ("dependencies", "security"),
+    "agents": ("agents",),
 }
 
 
@@ -46,9 +48,29 @@ def detect(root: Path) -> dict[str, list[str]]:
         for name in ("manage.py", "asgi.py", "wsgi.py"):
             if (folder / name).is_file():
                 add("backend", folder / name)
-        for name in ("package.json", "vite.config.js", "vite.config.ts"):
+        package = folder / "package.json"
+        if package.is_file():
+            try:
+                data = json.loads(package.read_text(encoding="utf-8"))
+                deps = set(data.get("dependencies", {})) | set(data.get("devDependencies", {}))
+            except (OSError, ValueError, TypeError, AttributeError):
+                deps = set()
+            back = deps & {"express", "fastify", "@nestjs/core", "koa", "hono"}
+            if back:
+                add("backend", package)
+            if deps & {"react", "vue", "svelte", "vite", "next", "@angular/core", "astro"} or not back:
+                add("frontend", package)
+        for name in ("vite.config.js", "vite.config.ts"):
             if (folder / name).is_file():
                 add("frontend", folder / name)
+        for name in ("pyproject.toml", "requirements.txt"):
+            path = folder / name
+            if path.is_file() and path.stat().st_size <= 65536:
+                text = path.read_text(encoding="utf-8", errors="replace").lower()
+                if re.search(r"\b(django|fastapi|flask|starlette|litestar)\b", text):
+                    add("backend", path)
+                if re.search(r"\b(aiogram|python-telegram-bot|pytelegrambotapi|telethon)\b", text):
+                    add("telegram-bot", path)
         if (folder / "index.html").is_file() and not (folder / "package.json").is_file():
             add("static-web", folder / "index.html")
         for name in ("Dockerfile", "compose.yaml", "compose.yml", "docker-compose.yml", "docker-compose.yaml"):
@@ -77,7 +99,7 @@ def selected_agents(values: list[str]) -> list[str]:
 
 
 def context_paths(tasks: list[str], skills: set[str]) -> list[str]:
-    paths = [".manifest/AGENTS.md", ".manifest/rules/workflow.md", ".manifest/rules/context.md"]
+    paths = ["AGENTS.md", ".manifest/AGENTS.md", ".manifest/rules/workflow.md", ".manifest/rules/context.md"]
     for task in tasks:
         if task not in TASKS:
             raise ValueError(f"Unknown task: {task}")

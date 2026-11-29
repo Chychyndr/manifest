@@ -20,7 +20,7 @@ Re-run install from a reviewed newer checkout with the desired profiles to updat
 
 ## Portable agents and low-context tools
 
-AGENTS.md is the single project entrypoint. Codex, Cursor, OpenCode, Amp and other compatible agents can read it directly. Add --agent all (or select claude, gemini, copilot individually) to generate lightweight native entrypoints. Other clients can read AGENTS.md manually. See [agent support](rules/agents.md) and [context budget](rules/context.md). No agent-specific runtime, API key or tool dependency is required.
+AGENTS.md is the single project entrypoint. Codex, Cursor, OpenCode, Amp, Cline, Roo Code, Kilo Code, Windsurf and other compatible agents can read it directly. Add --agent all (or select claude, gemini, copilot individually) to generate lightweight native entrypoints. Other clients can read AGENTS.md manually. See [agent support](rules/agents.md) and [context budget](rules/context.md). No agent-specific runtime, API key or tool dependency is required.
 
 ```sh
 python scripts/manifest.py detect ../my-project
@@ -32,7 +32,7 @@ python ../my-project/.manifest/scripts/manifest.py doctor ../my-project
 python ../my-project/.manifest/scripts/manifest.py context ../my-project --task ui
 ````
 
-Use a matching --release/--commit pair on every pinned install/update. Detection proposes profiles from bounded project markers; manual profiles remain authoritative (ambiguous domains such as research or Telegram bots require explicit selection). Doctor is read-only and offline; pass --latest vX.Y.Z for an explicit version comparison. Use run --verbose to stream full logs; normal runs summarize successes and retain bounded failure output plus a local log. Optional original skills are copied only after explicit selection and verification. Existing selections persist unless explicitly changed. See [upstream skills](rules/upstream-skills.md). Copy and adapt the optional Dependabot template only for ecosystems in use.
+Use a matching --release/--commit pair on every pinned install/update. Detection proposes profiles from bounded project markers; manual profiles remain authoritative (ambiguous domains such as research require explicit selection; Telegram bots can be suggested from known dependency markers). Doctor is read-only and offline; pass --latest vX.Y.Z for an explicit version comparison. Use run --verbose to stream full logs; normal runs summarize successes and retain bounded failure output plus a local log. Optional original skills are copied only after explicit selection and verification. Existing selections persist unless explicitly changed. See [upstream skills](rules/upstream-skills.md). Copy and adapt the optional Dependabot template only for ecosystems in use.
 
 ## Releases and updates
 

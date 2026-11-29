@@ -4,12 +4,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
-import shutil
-import tempfile
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path, PurePosixPath
 
@@ -72,8 +71,13 @@ def validate(source: Path = ROOT) -> None:
                 return hashlib.sha1(f"blob {len(data)}\x00".encode() + data).hexdigest()
             if notice["blobSha"] not in (blob(raw), blob(raw.replace(b"\r\n", b"\n"))):
                 raise ValueError(f"Upstream notice differs from pinned source: {path}")
-    if not (source / "rules" / "workflow.md").is_file():
-        raise ValueError("Missing workflow rules")
+    for name in ("workflow", "context", "agents", "dependencies"):
+        if not (source / "rules" / f"{name}.md").is_file():
+            raise ValueError(f"Missing rule: {name}")
+    for task in portable.TASKS:
+        for item in portable.TASKS[task]:
+            if item not in cfg["skills"] and not (source / "rules" / f"{item}.md").is_file():
+                raise ValueError(f"Invalid task route: {task}/{item}")
 
 
 def commands(items: object) -> list[list[str]]:
@@ -95,6 +99,10 @@ def read_state(root: Path) -> dict:
         raise ValueError("Invalid installation state")
     if state.get("release") is not None:
         validate_pin(state["release"])
+    for key in ("profiles", "agents", "originals"):
+        values = state.get(key, [])
+        if not isinstance(values, list) or any(not isinstance(x, str) for x in values):
+            raise ValueError(f"Invalid selection: {key}")
     for rel, sha in state["files"].items():
         if not managed_path(rel) or rel == STATE:
             raise ValueError(f"Invalid managed path: {rel}")
@@ -133,7 +141,7 @@ def desired(source: Path, profiles: list[str], agents: list[str] | None = None, 
         out[portable.ADAPTERS[agent]] = portable.ADAPTER_TEXT.encode()
     if originals:
         out.update(portable.original_files(source, originals))
-    lines = ["# Shared development rules", "", "Read once per task. Keep scope, permissions, security and actual test evidence intact. Follow project-specific instructions; never merge, deploy or publish without approval. Use the communication/editorial pass for authored text.", "", "Start with rules/workflow.md and rules/context.md. For other rules and skills, select by task; do not load the entire directory:", "", "Code/review: quality.md, ub-mode, ponytail. UI: quality.md, impeccable, modern-web-guidance. Security: security.md, security-review. Releases: releases.md, ci.md, last-20-percent. Docs: documentation.md, humanizer. Migration/performance: quality.md plus relevant skill. Parallel work/handoff: workflow/context and relevant skill.", "", "Rules are in .manifest/rules/. Skills are in .agents/skills/manifest-*/SKILL.md; use paths directly if the client lacks skill discovery. Prefer the lightweight playbook; if a selected original is needed, use it instead of its overlapping playbook. Originals are inert reference files under .manifest/originals/.", "", "Selected profiles: " + (", ".join(profiles) or "core only") + ". Read only applicable profiles under .manifest/profiles/. Existing project commands take precedence.", "", "Optional: python .manifest/scripts/manifest.py context . --task code lists paths, not their contents. No provider-specific tools are required."]
+    lines = ["# Shared development rules", "", "Read once per task. Keep scope, permissions, security and actual test evidence intact. Follow project-specific instructions; never merge, deploy or publish without approval. Use the communication/editorial pass for authored text.", "", "Start with rules/workflow.md and rules/context.md. For other rules and skills, select by task; do not load the entire directory:", "", "Code/review: quality.md, ub-mode, ponytail. UI: quality.md, impeccable, modern-web-guidance. Security: security.md, security-review. Releases: releases.md, ci.md, last-20-percent. Docs: documentation.md, humanizer. Migration/performance: quality.md plus relevant skill. Parallel work/handoff: workflow/context and relevant skill. Dependency changes: dependencies.md. Agent setup: agents.md.", "", "Rules are in .manifest/rules/. Skills are in .agents/skills/manifest-*/SKILL.md; use paths directly if the client lacks skill discovery. Prefer the lightweight playbook; if a selected original is needed, use it instead of its overlapping playbook. Originals are inert reference files under .manifest/originals/.", "", "Selected profiles: " + (", ".join(profiles) or "core only") + ". Read only applicable profiles under .manifest/profiles/. Existing project commands take precedence.", "", "Optional: python .manifest/scripts/manifest.py context . --task code lists paths, not their contents. No provider-specific tools are required."]
     out[".manifest/AGENTS.md"] = ("\n".join(lines) + "\n").encode()
     return out
 
@@ -289,7 +297,8 @@ def doctor(root: Path, latest: str | None = None) -> bool:
             for argv in commands(json.loads(path.read_text(encoding="utf-8"))["commands"]):
                 exe = argv[0]
                 local = root / exe
-                if not (shutil.which(exe) or local.is_file()):
+                explicit_path = "/" in exe or "\\" in exe or Path(exe).is_absolute()
+                if not (shutil.which(str(local)) if explicit_path else shutil.which(exe)):
                     print("Missing configured executable:", exe)
                     ok = False
         except (ValueError, OSError, KeyError, TypeError) as error:
