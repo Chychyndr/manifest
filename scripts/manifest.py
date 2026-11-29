@@ -4,6 +4,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import shutil
+import tempfile
 import re
 import subprocess
 import sys
@@ -12,6 +15,7 @@ from pathlib import Path, PurePosixPath
 
 sys.dont_write_bytecode = True
 from release import validate_pin, verified_pin, version
+import portable
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ".manifest/state.json"
@@ -78,6 +82,10 @@ def commands(items: object) -> list[list[str]]:
     return items
 
 
+def managed_path(rel: str) -> bool:
+    return rel == "AGENTS.md" or rel in portable.ADAPTERS.values() or rel.startswith(".manifest/") or rel.startswith(".agents/skills/manifest-")
+
+
 def read_state(root: Path) -> dict:
     path = target_path(root, STATE)
     if not path.exists():
@@ -88,7 +96,7 @@ def read_state(root: Path) -> dict:
     if state.get("release") is not None:
         validate_pin(state["release"])
     for rel, sha in state["files"].items():
-        if not (rel == "AGENTS.md" or rel.startswith(".manifest/") or rel.startswith(".agents/skills/manifest-")) or rel == STATE:
+        if not managed_path(rel) or rel == STATE:
             raise ValueError(f"Invalid managed path: {rel}")
         target_path(root, rel)
         if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
@@ -101,14 +109,14 @@ def is_cache(rel: str) -> bool:
     return "__pycache__" in path.parts or path.suffix in {".pyc", ".pyo"}
 
 
-def desired(source: Path, profiles: list[str]) -> dict[str, bytes]:
+def desired(source: Path, profiles: list[str], agents: list[str] | None = None, originals: list[str] | None = None) -> dict[str, bytes]:
     validate(source)
     cfg = config(source)
     unknown = set(profiles) - set(cfg["profiles"])
     if unknown:
         raise ValueError(f"Unknown profiles: {sorted(unknown)}")
     out = {}
-    for rel in ("LICENSE", "manifest.toml", "skills.lock", "scripts/manifest.py", "scripts/release.py", "scripts/update-pr.sh"):
+    for rel in ("LICENSE", "manifest.toml", "skills.lock", "scripts/manifest.py", "scripts/release.py", "scripts/update-pr.sh", "scripts/portable.py"):
         out[f".manifest/{rel}"] = (source / rel).read_bytes()
     for folder in ("rules", "templates", "licenses"):
         for path in sorted((source / folder).rglob("*")):
@@ -121,14 +129,16 @@ def desired(source: Path, profiles: list[str]) -> dict[str, bytes]:
     for name in cfg["skills"]:
         rel = f"skills/{name}/SKILL.md"
         out[f".agents/skills/manifest-{name}/SKILL.md"] = (source / rel).read_bytes()
-    lines = ["# Shared development rules", "", "Read applicable shared rules before editing:"]
-    lines += [f"- [ {p.stem} ](rules/{p.name})" for p in sorted((source / "rules").glob("*.md"))]
-    lines += ["", "Always activate manifest-caveman and manifest-humanizer. For code changes use manifest-ub-mode and manifest-ponytail. Other skills activate by description; read only relevant skills in ../.agents/skills/manifest-*/SKILL.md.", "", "Selected profiles: " + (", ".join(profiles) or "core only") + ".", "Read selected profiles under profiles/. The project's existing commands and approved requirements take precedence. Do not claim unrun checks passed."]
+    for agent in portable.selected_agents(agents or []):
+        out[portable.ADAPTERS[agent]] = portable.ADAPTER_TEXT.encode()
+    if originals:
+        out.update(portable.original_files(source, originals))
+    lines = ["# Shared development rules", "", "Read once per task. Keep scope, permissions, security and actual test evidence intact. Follow project-specific instructions; never merge, deploy or publish without approval. Use the communication/editorial pass for authored text.", "", "Start with rules/workflow.md and rules/context.md. For other rules and skills, select by task; do not load the entire directory:", "", "Code/review: quality.md, ub-mode, ponytail. UI: quality.md, impeccable, modern-web-guidance. Security: security.md, security-review. Releases: releases.md, ci.md, last-20-percent. Docs: documentation.md, humanizer. Migration/performance: quality.md plus relevant skill. Parallel work/handoff: workflow/context and relevant skill.", "", "Rules are in .manifest/rules/. Skills are in .agents/skills/manifest-*/SKILL.md; use paths directly if the client lacks skill discovery. Prefer the lightweight playbook; if a selected original is needed, use it instead of its overlapping playbook. Originals are inert reference files under .manifest/originals/.", "", "Selected profiles: " + (", ".join(profiles) or "core only") + ". Read only applicable profiles under .manifest/profiles/. Existing project commands take precedence.", "", "Optional: python .manifest/scripts/manifest.py context . --task code lists paths, not their contents. No provider-specific tools are required."]
     out[".manifest/AGENTS.md"] = ("\n".join(lines) + "\n").encode()
     return out
 
 
-def install(root: Path, profiles: list[str] | None, dry_run: bool = False, source: Path = ROOT, *, pin: dict | None = None, allow_downgrade: bool = False) -> list[str]:
+def install(root: Path, profiles: list[str] | None, dry_run: bool = False, source: Path = ROOT, *, pin: dict | None = None, allow_downgrade: bool = False, agents: list[str] | None = None, originals: list[str] | None = None) -> list[str]:
     root = root.resolve()
     if not root.is_dir() or root == source.resolve():
         raise ValueError("Choose an existing project directory other than the manifest source")
@@ -145,7 +155,9 @@ def install(root: Path, profiles: list[str] | None, dry_run: bool = False, sourc
         if version(pin["version"]) < version(prior_pin["version"]) and not allow_downgrade:
             raise ValueError("Downgrade requires --allow-downgrade")
     profiles = sorted(set(state["profiles"] if profiles is None else profiles))
-    out = desired(source, profiles)
+    agents = portable.selected_agents(state.get("agents", []) if agents is None else agents)
+    originals = portable.checked_names(source, state.get("originals", []) if originals is None else originals)
+    out = desired(source, profiles, agents, originals)
     root_agents = target_path(root, "AGENTS.md")
     create_agents = not root_agents.exists()
     if root_agents.exists() and not root_agents.is_file():
@@ -175,7 +187,7 @@ def install(root: Path, profiles: list[str] | None, dry_run: bool = False, sourc
         operations.append((rel, "remove" if wanted is None else "write"))
     if conflicts:
         raise ValueError("Local changes/collisions: " + ", ".join(conflicts))
-    new_state = {"schema": 1, "release": pin, "profiles": profiles, "files": {k: digest(v) for k, v in sorted(out.items())}}
+    new_state = {"schema": 1, "release": pin, "profiles": profiles, "agents": agents, "originals": originals, "files": {k: digest(v) for k, v in sorted(out.items())}}
     for rel, action in operations:
         print(f"{action}: {rel}")
         if dry_run:
@@ -220,7 +232,7 @@ def check(root: Path) -> None:
     print(f"Verified {len(state['files'])} managed files")
 
 
-def run(root: Path) -> None:
+def run(root: Path, verbose: bool = False) -> None:
     check(root)
     path = target_path(root, ".manifest/project-checks.json")
     if not path.is_file():
@@ -230,7 +242,61 @@ def run(root: Path) -> None:
         raise ValueError("No project checks configured")
     for argv in checks:
         print("Running:", argv, flush=True)
-        subprocess.run(argv, cwd=root, check=True)
+        if verbose:
+            subprocess.run(argv, cwd=root, check=True)
+            continue
+        with tempfile.NamedTemporaryFile(prefix="manifest-check-", suffix=".log", delete=False) as log:
+            log_path = Path(log.name)
+            try:
+                outcome = subprocess.run(argv, cwd=root, stdout=log, stderr=subprocess.STDOUT)
+            except BaseException:
+                print(f"Diagnostic log: {log_path}", file=sys.stderr)
+                raise
+        if outcome.returncode:
+            with log_path.open("rb") as log:
+                log.seek(max(0, log_path.stat().st_size - 8192))
+                print(log.read().decode("utf-8", errors="replace"), file=sys.stderr)
+            print(f"Failed ({outcome.returncode}); full local log: {log_path}", file=sys.stderr)
+            raise subprocess.CalledProcessError(outcome.returncode, argv)
+        log_path.unlink()
+        print("Passed", flush=True)
+
+
+def doctor(root: Path, latest: str | None = None) -> bool:
+    """Read-only local diagnostics; no network calls or installation."""
+    ok = True
+    try:
+        check(root)
+        state = read_state(root)
+        pin = state.get("release")
+        print("Version:", pin["version"] if pin else "unpinned")
+        print("Profiles:", ", ".join(state["profiles"]) or "core only")
+        print("Adapters:", ", ".join(state.get("agents", [])) or "AGENTS.md")
+        print("Originals:", ", ".join(state.get("originals", [])) or "none")
+        if latest:
+            if pin is None:
+                print("Update status: unpinned")
+            else:
+                print("Update available:", "yes" if version(latest) > version(pin["version"]) else "no")
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        print(f"Integrity: {error}")
+        ok = False
+    path = target_path(root, ".manifest/project-checks.json")
+    if not path.is_file():
+        print("Project checks: not configured")
+    else:
+        try:
+            for argv in commands(json.loads(path.read_text(encoding="utf-8"))["commands"]):
+                exe = argv[0]
+                local = root / exe
+                if not (shutil.which(exe) or local.is_file()):
+                    print("Missing configured executable:", exe)
+                    ok = False
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            print(f"Project check configuration: {error}")
+            ok = False
+    print("Detected profiles:", ", ".join(portable.detect(root)) or "none")
+    return ok
 
 
 def stage_update(root: Path) -> None:
@@ -253,7 +319,7 @@ def stage_update(root: Path) -> None:
     else:
         candidates.discard("AGENTS.md")
     for rel in sorted(candidates):
-        if not (rel == "AGENTS.md" or rel.startswith(".manifest/") or rel.startswith(".agents/skills/manifest-")):
+        if not managed_path(rel):
             raise ValueError(f"Invalid update path: {rel}")
         path = target_path(root, rel)
         if is_cache(rel):
@@ -266,16 +332,32 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("validate")
-    for name in ("install", "check", "run", "stage-update"):
+    for name in ("install", "check", "run", "stage-update", "doctor", "detect", "context"):
         p = sub.add_parser(name)
         p.add_argument("target", type=Path)
+        if name == "run":
+            p.add_argument("--verbose", action="store_true")
+        if name == "doctor":
+            p.add_argument("--latest")
+        if name == "context":
+            p.add_argument("--task", action="append", choices=sorted(portable.TASKS), required=True)
         if name == "install":
             p.add_argument("--profile", action="append")
+            p.add_argument("--detect", action="store_true")
+            p.add_argument("--agent", action="append", choices=[*portable.ADAPTERS, "all"])
+            p.add_argument("--no-agents", action="store_true")
+            p.add_argument("--original", action="append")
+            p.add_argument("--no-originals", action="store_true")
             p.add_argument("--core-only", action="store_true")
             p.add_argument("--release")
             p.add_argument("--commit")
             p.add_argument("--allow-downgrade", action="store_true")
             p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("upstream")
+    p.add_argument("names", nargs="*")
+    p.add_argument("--init", action="store_true")
+    p.add_argument("--require-initialized", action="store_true")
+    p.add_argument("--selected", type=Path)
     args = parser.parse_args()
     try:
         if args.action == "validate":
@@ -284,16 +366,34 @@ def main() -> int:
         elif args.action == "install":
             if bool(args.release) != bool(args.commit):
                 raise ValueError("--release and --commit must be provided together")
-            if args.core_only and args.profile:
-                raise ValueError("Choose profiles or --core-only")
+            if sum(bool(x) for x in (args.core_only, args.profile, args.detect)) > 1:
+                raise ValueError("Choose profiles, --detect or --core-only")
+            if (args.no_agents and args.agent) or (args.no_originals and args.original):
+                raise ValueError("Choose a selection or its removal flag")
             pin = verified_pin(ROOT, args.release, args.commit) if args.release else None
-            install(args.target, [] if args.core_only else args.profile, args.dry_run, pin=pin, allow_downgrade=args.allow_downgrade)
+            profiles = [] if args.core_only else list(portable.detect(args.target.resolve())) if args.detect else args.profile
+            install(args.target, profiles, args.dry_run, pin=pin, allow_downgrade=args.allow_downgrade, agents=[] if args.no_agents else args.agent, originals=[] if args.no_originals else args.original)
         elif args.action == "check":
             check(args.target.resolve())
         elif args.action == "stage-update":
             stage_update(args.target)
+        elif args.action == "doctor":
+            return 0 if doctor(args.target.resolve(), args.latest) else 1
+        elif args.action == "detect":
+            print(json.dumps(portable.detect(args.target.resolve()), indent=2))
+        elif args.action == "context":
+            root = args.target.resolve()
+            cfg = config(root / ".manifest")
+            print("\n".join(portable.context_paths(args.task, set(cfg["skills"]))))
+        elif args.action == "upstream":
+            if args.selected and args.names:
+                raise ValueError("Choose explicit original names or --selected")
+            names = read_state(args.selected.resolve()).get("originals", []) if args.selected else args.names or list(portable.upstream_catalog(ROOT))
+            if args.init and not args.selected and not args.names:
+                raise ValueError("Name originals explicitly before initialization")
+            portable.verify_upstream(ROOT, names, initialize=args.init, require_initialized=args.require_initialized)
         else:
-            run(args.target.resolve())
+            run(args.target.resolve(), args.verbose)
     except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1

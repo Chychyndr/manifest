@@ -1,0 +1,3 @@
+# Dependency updates
+
+Review dependencies only when relevant; use the project package manager (uv for Python), preserve lockfiles, and avoid unrelated mass upgrades. Check security alerts and licenses, remove direct dependencies only after confirming they are unused. Opt in to GitHub Dependabot version updates for active ecosystems; copy only applicable entries from templates/dependabot.yml, adjust monorepo directories, group compatible updates, keep PR limits low, review breaking updates separately. Do not auto-merge or enable a new service without owner approval. Security updates follow the project's configured GitHub policy.

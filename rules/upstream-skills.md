@@ -18,3 +18,7 @@ Read the upstream SKILL.md and relevant references from the pinned submodule. Fo
 - [impeccable](https://github.com/pbakaus/impeccable/blob/d41d9860b0094dcb68030657da63461212835aaa/.agents/skills/impeccable/SKILL.md) — Apache-2.0
 
 The other local playbooks remain independent instructions until their original source and redistribution terms are confirmed. Do not load two overlapping playbooks merely because both are available.
+
+## Selective installation
+
+From the pinned manifest source, run python scripts/manifest.py upstream impeccable --init, then install with --original impeccable (repeat for multiple names). The installer verifies the Gitlink, checkout and pinned SKILL.md blob and copies reviewed Git objects into .manifest/originals/ without enabling them automatically. Nested skills retain their tracked skill directory; root-level skills copy SKILL.md only. External repository-wide references remain available in the pinned source checkout. Use the original instead of the overlapping local playbook when its detail is needed. The source license and notices are under .manifest/licenses/upstream/. Scripts included by upstream are inert until explicitly reviewed and executed. Omitted selections persist on update; --no-originals removes managed originals. Ordinary installs never clone or initialize submodules. The new update template initializes only previously selected originals; existing consumers must review and replace the active template once.

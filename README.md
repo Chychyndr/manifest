@@ -18,6 +18,22 @@ The installer creates .manifest/ and namespaced .agents/skills/manifest-* files,
 
 Re-run install from a reviewed newer checkout with the desired profiles to update. A dry run reports the plan; local changes to managed files or collisions stop installation. Keep .manifest/state.json tracked with managed files. Hashes normalize CRLF/LF for Windows and Linux checkouts; they detect drift, not malicious edits to both files and state. Never copy secrets into it. The installer includes the manifest license at .manifest/LICENSE and exact upstream license/notice files at .manifest/licenses/upstream/. The project root LICENSE stays untouched.
 
+## Portable agents and low-context tools
+
+AGENTS.md is the single project entrypoint. Codex, Cursor, OpenCode, Amp and other compatible agents can read it directly. Add --agent all (or select claude, gemini, copilot individually) to generate lightweight native entrypoints. Other clients can read AGENTS.md manually. See [agent support](rules/agents.md) and [context budget](rules/context.md). No agent-specific runtime, API key or tool dependency is required.
+
+```sh
+python scripts/manifest.py detect ../my-project
+python scripts/manifest.py install ../my-project --detect --agent all --dry-run
+python scripts/manifest.py install ../my-project --detect --agent all
+python scripts/manifest.py upstream impeccable --init
+python scripts/manifest.py install ../my-project --original impeccable
+python ../my-project/.manifest/scripts/manifest.py doctor ../my-project
+python ../my-project/.manifest/scripts/manifest.py context ../my-project --task ui
+````
+
+Use a matching --release/--commit pair on every pinned install/update. Detection proposes profiles from bounded project markers; manual profiles remain authoritative (ambiguous domains such as research or Telegram bots require explicit selection). Doctor is read-only and offline; pass --latest vX.Y.Z for an explicit version comparison. Use run --verbose to stream full logs; normal runs summarize successes and retain bounded failure output plus a local log. Optional original skills are copied only after explicit selection and verification. Existing selections persist unless explicitly changed. See [upstream skills](rules/upstream-skills.md). Copy and adapt the optional Dependabot template only for ecosystems in use.
+
 ## Releases and updates
 
 See [release rules](rules/releases.md) and [consumer update instructions](rules/consumer-updates.md). For a pinned installation use `--release vX.Y.Z --commit FULL_SHA` from the matching clean Git checkout. An omitted profile list preserves existing profiles; `--core-only` explicitly removes them. Opt-in templates support weekly update notices and manually approved draft update PRs.
