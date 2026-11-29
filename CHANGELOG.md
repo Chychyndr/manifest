@@ -9,6 +9,9 @@
 - Stage only managed paths, excluding Python bytecode and unmanaged consumer files.
 - Install the manifest MIT license and exact pinned upstream license and notice files; preserve the consumer's own license.
 
+### Added
+- Shared branch lifecycle policy: remove eligible merged task branches and preserve open, unmerged, protected, or shared branches.
+
 ### Upgrade
 - Existing consumers must review and replace the copied update workflow template once to enable retry-safe updates. No active workflow is overwritten by the installer.
 

@@ -24,6 +24,10 @@ See [release rules](rules/releases.md) and [consumer update instructions](rules/
 
 Prepare releases by recording changes in CHANGELOG.md, then `python scripts/release.py prepare vX.Y.Z` and commit the prepared changelog in a reviewed PR. After merge, run **Publish release** in Actions on the default branch with the prepared tag and exact commit SHA. It verifies the release commit, runs tests, and publishes only on successful checks. Configure required reviewers for the `release` environment if desired. Never move tags; use a corrective release. No release is created by a normal push. For existing consumers, manually adopt the updated workflow template after reviewing it; the installer does not overwrite active workflows.
 
+## Branch cleanup
+
+Follow the [branch lifecycle policy](rules/workflow.md#branch-lifecycle): remove task branches only after a confirmed merge into the integration branch and preserve unmerged work. Enable native GitHub branch cleanup only when the repository workflow fits the policy and the owner approves. No extra CI job is needed.
+
 ## Checks
 
 ```sh
