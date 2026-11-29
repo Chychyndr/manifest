@@ -1,3 +1,3 @@
 # Project instructions
 
-Read .manifest/AGENTS.md for shared rules and skills. Project-specific rules and approved decisions belong here. Apply relevant skill triggers before work, always use the communication and editorial passes, and report actual verification results. Keep this file under project ownership.
+Read .manifest/AGENTS.md once for shared rules and task-specific skill paths. Keep project-specific rules and commands here. Use concise communication and editorial passes; report actual verification and blockers. Avoid rereading unchanged context. This file is project-owned.
