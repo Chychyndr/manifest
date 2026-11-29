@@ -2,15 +2,20 @@
 
 ## [Unreleased]
 
+## [v1.0.2] - 2026-11-29
+
+### Changed
+- Define safe cleanup of task branches after confirmed merges into the default integration branch. Preserve open, unmerged, protected, shared, and subsequently modified branches.
+
+### Fixed
+- Restore the published v1.0.1 changelog and prepare the correct release notes.
+
 ## [v1.0.1] - 2026-11-29
 
 ### Fixed
 - Resume an interrupted update PR when the existing remote branch has the same content; preserve divergent branches and avoid duplicate open PRs.
 - Stage only managed paths, excluding Python bytecode and unmanaged consumer files.
 - Install the manifest MIT license and exact pinned upstream license and notice files; preserve the consumer's own license.
-
-### Added
-- Shared branch lifecycle policy: remove eligible merged task branches and preserve open, unmerged, protected, or shared branches.
 
 ### Upgrade
 - Existing consumers must review and replace the copied update workflow template once to enable retry-safe updates. No active workflow is overwritten by the installer.
