@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Anti-AI Design playbook for UI tasks, with automatic installation and task-specific context selection.
+
 ## [v1.1.0] - 2026-11-29
 
 ### Added

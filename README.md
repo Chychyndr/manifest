@@ -76,6 +76,7 @@ Combine profiles freely; do not install tools irrelevant to the project.
 - **manifest-humanizer** — Every authored or edited human-readable text, including UI, docs, issues, PRs, comments and commit messages.
 - **manifest-deslopify** — When reviewing documentation or public-facing long-form prose.
 - **manifest-impeccable** — Substantial UI design, animation, redesign or visual audit.
+- **manifest-anti-ai-design** — UI design, implementation and visual review; remove generic visual patterns and unnecessary elements.
 - **manifest-modern-web-guidance** — When changing web code, browser APIs or frontend behavior.
 - **manifest-junior-to-senior** — Architecture decisions, difficult implementations or code review.
 - **manifest-last-20-percent** — Before declaring a substantial change complete.

@@ -22,7 +22,7 @@ ADAPTER_TEXT = (
 TASKS = {
     "code": ("quality", "ub-mode", "ponytail"),
     "docs": ("documentation", "humanizer"),
-    "ui": ("quality", "impeccable", "modern-web-guidance"),
+    "ui": ("quality", "impeccable", "anti-ai-design", "modern-web-guidance"),
     "security": ("security", "security-review"),
     "release": ("releases", "ci", "last-20-percent"),
     "migration": ("quality", "security", "junior-to-senior"),

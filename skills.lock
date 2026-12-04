@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "kind": "manifest-authored",
-  "revision": 1,
+  "revision": 2,
   "skills": [
+    "anti-ai-design",
     "caveman",
     "context-canary",
     "deslopify",
