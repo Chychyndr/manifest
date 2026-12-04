@@ -162,6 +162,11 @@ class PortableTests(unittest.TestCase):
         paths = portable.context_paths(["ui", "code"], set(cfg["skills"]))
         self.assertEqual(len(paths), len(set(paths)))
         self.assertIn(".agents/skills/manifest-impeccable/SKILL.md", paths)
+        design_skill = ".agents/skills/manifest-anti-ai-design/SKILL.md"
+        self.assertIn(design_skill, paths)
+        self.assertNotIn(design_skill, portable.context_paths(["code", "docs"], set(cfg["skills"])))
+        self.assertIn("anti-ai-design", (self.target / ".manifest/AGENTS.md").read_text(encoding="utf-8"))
+        manifest.check(self.target)
         self.assertNotIn(".manifest/rules/releases.md", paths)
         for rel in paths:
             self.assertTrue((self.target / rel).is_file(), rel)

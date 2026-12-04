@@ -1,4 +1,4 @@
 schema = 1
 name = "manifest"
 profiles = ["python", "static-web", "frontend", "backend", "telegram-bot", "desktop", "android", "go", "research", "docker"]
-skills = ["ub-mode", "ponytail", "caveman", "humanizer", "deslopify", "impeccable", "modern-web-guidance", "junior-to-senior", "last-20-percent", "context-canary", "loop-factory", "security-review", "parallel-work"]
+skills = ["ub-mode", "ponytail", "caveman", "humanizer", "deslopify", "impeccable", "anti-ai-design", "modern-web-guidance", "junior-to-senior", "last-20-percent", "context-canary", "loop-factory", "security-review", "parallel-work"]
