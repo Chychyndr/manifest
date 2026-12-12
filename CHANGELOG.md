@@ -4,6 +4,11 @@
 
 ### Added
 - Anti-AI Design playbook for UI tasks, with automatic installation and task-specific context selection.
+- Compact plan stress-testing, verified workflow learning and agent architecture playbooks, with task-specific context selection.
+- Nine additional opt-in upstream originals, shared repository pins, exact license notices and root-level references for agent architecture.
+
+### Changed
+- Refine UI detail, delegation handoffs, review findings, commit messages and safe instruction compression. Update the Caveman original to its current reviewed pin.
 
 ## [v1.1.0] - 2026-11-29
 

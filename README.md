@@ -84,8 +84,11 @@ Combine profiles freely; do not install tools irrelevant to the project.
 - **manifest-loop-factory** — Iterative visual, performance or quality work with measurable acceptance criteria.
 - **manifest-security-review** — Auth, secrets, networking, deployment, dependencies, storage, permissions or sensitive data changes.
 - **manifest-parallel-work** — Two or more independent changes when delegation is available.
+- **manifest-grill-me** — Requested plan stress-test or decision interview.
+- **manifest-self-learning** — Capture reusable, verified project procedures.
+- **manifest-agents-best-practices** — AI agent runtime architecture, tools, memory and orchestration.
 
-These concise, independently authored local playbooks are not official upstream skills with similar names. See skills.lock for inventory and provenance. Six original upstream skills are available as optional, pinned Git submodules. See [upstream skills](rules/upstream-skills.md) for selective initialization and licenses. Never execute hooks automatically.
+These concise, independently authored local playbooks are not official upstream skills with similar names. See skills.lock for inventory and provenance. Fifteen original upstream skills are available through ten optional, pinned Git submodules. See [upstream skills](rules/upstream-skills.md) for selective initialization and licenses. Never execute hooks automatically.
 
 ## Contributing
 
