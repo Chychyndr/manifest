@@ -44,7 +44,7 @@ jobs:
       - run: python scripts/manifest.py upstream
       - name: Verify pinned original skill content once per release
         if: runner.os == 'Linux'
-        run: python scripts/manifest.py upstream ub-mode modern-web-guidance caveman humanizer ponytail impeccable --init --require-initialized
+        run: python scripts/manifest.py upstream --init --require-initialized
   publish:
     needs: verify
     runs-on: ubuntu-latest

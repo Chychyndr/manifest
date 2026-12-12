@@ -16,3 +16,19 @@
 [submodule "vendor/impeccable"]
 	path = vendor/impeccable
 	url = https://github.com/pbakaus/impeccable.git
+
+[submodule "vendor/grill-me"]
+	path = vendor/grill-me
+	url = https://github.com/JuliusBrussee/skills.git
+
+[submodule "vendor/self-learning"]
+	path = vendor/self-learning
+	url = https://github.com/Kulaxyz/self-learning-skills.git
+
+[submodule "vendor/agents-best-practices"]
+	path = vendor/agents-best-practices
+	url = https://github.com/DenisSergeevitch/agents-best-practices.git
+
+[submodule "vendor/make-interfaces-feel-better"]
+	path = vendor/make-interfaces-feel-better
+	url = https://github.com/jakubkrehel/make-interfaces-feel-better.git
