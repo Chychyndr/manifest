@@ -32,6 +32,9 @@ TASKS = {
     "handoff": ("context", "context-canary"),
     "dependencies": ("dependencies", "security"),
     "agents": ("agents",),
+    "agent-architecture": ("agents", "agents-best-practices", "security-review"),
+    "planning": ("grill-me", "junior-to-senior"),
+    "learning": ("documentation", "self-learning"),
 }
 
 
@@ -135,7 +138,13 @@ def verify_upstream(source: Path, names: list[str], *, initialize=False, require
     catalog = upstream_catalog(source)
     for name in checked_names(source, names):
         entry = catalog[name]
-        rel = f"vendor/{name}"
+        vendor_name = entry.get("vendor", name)
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", vendor_name):
+            raise ValueError(f"Invalid original vendor: {vendor_name}")
+        owner = catalog.get(vendor_name)
+        if owner is None or owner.get("vendor", vendor_name) != vendor_name or owner["commit"] != entry["commit"] or owner.get("repository") != entry.get("repository"):
+            raise ValueError(f"Original vendor pin differs: {name}")
+        rel = f"vendor/{vendor_name}"
         line = git(source, "ls-tree", "HEAD", "--", rel).decode().strip()
         if line != f"160000 commit {entry['commit']}\t{rel}":
             raise ValueError(f"Gitlink differs from lock: {name}")
@@ -164,15 +173,14 @@ def original_files(source: Path, names: list[str]) -> dict[str, bytes]:
     verify_upstream(source, names, require_initialized=True)
     for name in checked_names(source, names):
         entry = catalog[name]
-        vendor = source / "vendor" / name
+        vendor = source / "vendor" / entry.get("vendor", name)
         parent = PurePosixPath(entry["path"]).parent
-        # Root-level skills use SKILL.md only; nested skills retain their complete
-        # tracked skill directory, including references. Licenses live separately.
-        if str(parent) == ".":
-            entries = [(entry["path"], "100644")]
-        else:
-            entries = []
-            listing = git(vendor, "ls-tree", "-r", "-z", entry["commit"], "--", str(parent))
+        # Root-level skills keep SKILL.md and, when explicitly cataloged, references/.
+        # Nested skills retain their complete tracked directory. Licenses live separately.
+        entries = [(entry["path"], "100644")] if str(parent) == "." else []
+        directory = "references" if str(parent) == "." and entry.get("rootReferences") else (str(parent) if str(parent) != "." else None)
+        if directory is not None:
+            listing = git(vendor, "ls-tree", "-r", "-z", entry["commit"], "--", directory)
             for record in listing.split(b"\x00"):
                 if not record:
                     continue

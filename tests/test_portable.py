@@ -259,6 +259,9 @@ class OriginalTests(unittest.TestCase):
             skill.write_text("---\nname: example\n---\nRead references/example.md.\n")
             (original / "skills/example/references/example.md").write_text("Pinned reference")
             (original / "outside.md").write_text("Unrelated")
+            (original / "SKILL.md").write_text("Root skill")
+            (original / "references").mkdir()
+            (original / "references/guide.md").write_text("Root reference")
             git(original, "add", ".")
             git(original, "commit", "-m", "Original")
             sha = git(original, "rev-parse", "HEAD")
@@ -271,7 +274,8 @@ class OriginalTests(unittest.TestCase):
             git(source, "-c", "protocol.file.allow=always", "submodule", "add", str(original), "vendor/example")
             entry = {"name": "example", "commit": sha, "path": "skills/example/SKILL.md", "blobSha": blob}
             lock = source / "skills.lock"
-            lock.write_text(json.dumps({"upstream": [entry]}))
+            alias = {"name": "root-skill", "vendor": "example", "commit": sha, "path": "SKILL.md", "blobSha": git(original, "rev-parse", "HEAD:SKILL.md"), "rootReferences": True}
+            lock.write_text(json.dumps({"upstream": [entry, alias]}))
             git(source, "add", ".")
             git(source, "commit", "-m", "Pin submodule")
             portable.verify_upstream(source, ["example"], require_initialized=True)
@@ -279,6 +283,9 @@ class OriginalTests(unittest.TestCase):
             files = portable.original_files(source, ["example"])
             self.assertEqual(set(files), {".manifest/originals/example/SKILL.md", ".manifest/originals/example/references/example.md"})
             self.assertIn(b"Read references/example.md", files[".manifest/originals/example/SKILL.md"])
+            root_files = portable.original_files(source, ["root-skill"])
+            self.assertEqual(set(root_files), {".manifest/originals/root-skill/SKILL.md", ".manifest/originals/root-skill/references/guide.md"})
+            self.assertEqual(root_files[".manifest/originals/root-skill/references/guide.md"], b"Root reference")
             entry["blobSha"] = "0" * 40
             lock.write_text(json.dumps({"upstream": [entry]}))
             with self.assertRaisesRegex(ValueError, "blob differs"):

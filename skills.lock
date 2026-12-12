@@ -1,12 +1,14 @@
 {
   "schema": 1,
   "kind": "manifest-authored",
-  "revision": 2,
+  "revision": 3,
   "skills": [
+    "agents-best-practices",
     "anti-ai-design",
     "caveman",
     "context-canary",
     "deslopify",
+    "grill-me",
     "humanizer",
     "impeccable",
     "junior-to-senior",
@@ -16,6 +18,7 @@
     "parallel-work",
     "ponytail",
     "security-review",
+    "self-learning",
     "ub-mode"
   ],
   "note": "Local playbooks are original and versioned with this repository. Upstream repositories are optional, separately licensed and pinned.",
@@ -51,7 +54,7 @@
     {
       "name": "caveman",
       "repository": "JuliusBrussee/caveman",
-      "commit": "b4ee71d557d96e3cbc14f88fa6e953a1362865f5",
+      "commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
       "path": "skills/caveman/SKILL.md",
       "license": "Apache-2.0",
       "blobSha": "9a94044529e5ee1576361c891b4a271504518e6f",
@@ -62,7 +65,11 @@
         },
         {
           "path": "licenses/upstream/caveman/NOTICE",
-          "blobSha": "5b6c03199300662964c1c27906d9bdff47349e26"
+          "blobSha": "facca3ea671d88d314156d4db7fbe536694948fa"
+        },
+        {
+          "path": "licenses/upstream/caveman/LICENSE-MIT",
+          "blobSha": "d8c0ee8a752aeb14ee42044c3238e191f7571ac6"
         }
       ]
     },
@@ -109,6 +116,170 @@
         {
           "path": "licenses/upstream/impeccable/NOTICE.md",
           "blobSha": "0468271c904ae334cfaf27da6f8df3d5f419a1f0"
+        }
+      ]
+    },
+    {
+      "name": "grill-me",
+      "repository": "JuliusBrussee/skills",
+      "commit": "eb6acabd06c3e532944ed14c9733167d78921c1d",
+      "path": "skills/grill-me/SKILL.md",
+      "license": "MIT",
+      "blobSha": "86c30da05506d31f66ba4acb6ac233f6c063051e",
+      "notices": [
+        {
+          "path": "licenses/upstream/grill-me/LICENSE",
+          "blobSha": "d8c0ee8a752aeb14ee42044c3238e191f7571ac6"
+        }
+      ]
+    },
+    {
+      "name": "interface-kit",
+      "vendor": "grill-me",
+      "repository": "JuliusBrussee/skills",
+      "commit": "eb6acabd06c3e532944ed14c9733167d78921c1d",
+      "path": "skills/interface-kit/SKILL.md",
+      "license": "MIT",
+      "blobSha": "621f7327165e474252b7f054623cd707de442a8f",
+      "notices": [
+        {
+          "path": "licenses/upstream/grill-me/LICENSE",
+          "blobSha": "d8c0ee8a752aeb14ee42044c3238e191f7571ac6"
+        }
+      ]
+    },
+    {
+      "name": "self-learning",
+      "repository": "Kulaxyz/self-learning-skills",
+      "commit": "1304fce375b5d4c4508cab9eea05bbb8b95c38f6",
+      "path": "skills/self-learning/SKILL.md",
+      "license": "MIT",
+      "blobSha": "cb679302f41ee1722833e519b84f9e333e87f2e4",
+      "notices": [
+        {
+          "path": "licenses/upstream/self-learning/LICENSE",
+          "blobSha": "00e1f9f597aee442dd3391f6b9ba9c0467ff8327"
+        }
+      ]
+    },
+    {
+      "name": "agents-best-practices",
+      "repository": "DenisSergeevitch/agents-best-practices",
+      "commit": "da245f8cbfc4c358e8c3cde61dbb703bd40292bc",
+      "path": "SKILL.md",
+      "license": "MIT",
+      "blobSha": "241706451234ac9a6819f98aa3ba8cd17b122355",
+      "rootReferences": true,
+      "notices": [
+        {
+          "path": "licenses/upstream/agents-best-practices/LICENSE",
+          "blobSha": "7ecc2cbcd580bcf3824a86a73eca5f17e8be9d0b"
+        }
+      ]
+    },
+    {
+      "name": "make-interfaces-feel-better",
+      "repository": "jakubkrehel/make-interfaces-feel-better",
+      "commit": "10f53d8368fdb7c28c3116ce33dc337d29a3e034",
+      "path": "skills/make-interfaces-feel-better/SKILL.md",
+      "license": "MIT",
+      "blobSha": "e47b87b369396655fa6bea7240c17f108ea494d5",
+      "notices": [
+        {
+          "path": "licenses/upstream/make-interfaces-feel-better/LICENSE",
+          "blobSha": "6a067e906e1346e640a0cda6ed37c5fb793104e4"
+        }
+      ]
+    },
+    {
+      "name": "cavecrew",
+      "vendor": "caveman",
+      "repository": "JuliusBrussee/caveman",
+      "commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
+      "path": "skills/cavecrew/SKILL.md",
+      "license": "Apache-2.0",
+      "blobSha": "749c5df616c17c1e4f82b46f6fbd1dc5727f12bf",
+      "notices": [
+        {
+          "path": "licenses/upstream/caveman/LICENSE",
+          "blobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "path": "licenses/upstream/caveman/NOTICE",
+          "blobSha": "facca3ea671d88d314156d4db7fbe536694948fa"
+        },
+        {
+          "path": "licenses/upstream/caveman/LICENSE-MIT",
+          "blobSha": "d8c0ee8a752aeb14ee42044c3238e191f7571ac6"
+        }
+      ]
+    },
+    {
+      "name": "caveman-commit",
+      "vendor": "caveman",
+      "repository": "JuliusBrussee/caveman",
+      "commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
+      "path": "skills/caveman-commit/SKILL.md",
+      "license": "Apache-2.0",
+      "blobSha": "e13d6afc293d3bdebbefe8b23a9d09144595e874",
+      "notices": [
+        {
+          "path": "licenses/upstream/caveman/LICENSE",
+          "blobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "path": "licenses/upstream/caveman/NOTICE",
+          "blobSha": "facca3ea671d88d314156d4db7fbe536694948fa"
+        },
+        {
+          "path": "licenses/upstream/caveman/LICENSE-MIT",
+          "blobSha": "d8c0ee8a752aeb14ee42044c3238e191f7571ac6"
+        }
+      ]
+    },
+    {
+      "name": "caveman-review",
+      "vendor": "caveman",
+      "repository": "JuliusBrussee/caveman",
+      "commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
+      "path": "skills/caveman-review/SKILL.md",
+      "license": "Apache-2.0",
+      "blobSha": "ed2bf49948c1514c147a699a484456a5ff7b27f7",
+      "notices": [
+        {
+          "path": "licenses/upstream/caveman/LICENSE",
+          "blobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "path": "licenses/upstream/caveman/NOTICE",
+          "blobSha": "facca3ea671d88d314156d4db7fbe536694948fa"
+        },
+        {
+          "path": "licenses/upstream/caveman/LICENSE-MIT",
+          "blobSha": "d8c0ee8a752aeb14ee42044c3238e191f7571ac6"
+        }
+      ]
+    },
+    {
+      "name": "caveman-compress",
+      "vendor": "caveman",
+      "repository": "JuliusBrussee/caveman",
+      "commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
+      "path": "skills/caveman-compress/SKILL.md",
+      "license": "Apache-2.0",
+      "blobSha": "9f77893a780c9e5a57b24532ecf1fa4723a50147",
+      "notices": [
+        {
+          "path": "licenses/upstream/caveman/LICENSE",
+          "blobSha": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "path": "licenses/upstream/caveman/NOTICE",
+          "blobSha": "facca3ea671d88d314156d4db7fbe536694948fa"
+        },
+        {
+          "path": "licenses/upstream/caveman/LICENSE-MIT",
+          "blobSha": "d8c0ee8a752aeb14ee42044c3238e191f7571ac6"
         }
       ]
     }
