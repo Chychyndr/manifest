@@ -14,7 +14,18 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
       - run: python3 scripts/manifest.py validate
       - run: python3 scripts/manifest.py upstream
       - run: python3 -m unittest discover -s tests -v
       - run: python3 scripts/release.py validate
+      - name: Verify originals when release or upstream configuration changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- .github/workflows/release.yml .github/workflows/ci.yml .gitmodules skills.lock scripts/manifest.py scripts/portable.py; then
+            git submodule update --init --depth 1
+            python scripts/manifest.py upstream --require-initialized
+          fi

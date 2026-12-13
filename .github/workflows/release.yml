@@ -44,7 +44,9 @@ jobs:
       - run: python scripts/manifest.py upstream
       - name: Verify pinned original skill content once per release
         if: runner.os == 'Linux'
-        run: python scripts/manifest.py upstream --init --require-initialized
+        run: |
+          git submodule update --init --depth 1
+          python scripts/manifest.py upstream --require-initialized
   publish:
     needs: verify
     runs-on: ubuntu-latest

@@ -12,6 +12,9 @@
 ### Changed
 - Refine UI detail, delegation handoffs, review findings, commit messages and safe instruction compression. Update the Caveman original to its current reviewed pin.
 
+### Fixed
+- Initialize the pinned originals explicitly before release verification, and exercise the same checks in relevant pull requests.
+
 ### Upgrade
 - Existing profile, adapter and original selections are preserved. Review the new local playbooks and optional originals before updating consumers. Revert the consumer update PR to roll back.
 
