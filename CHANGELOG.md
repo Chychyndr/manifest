@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v1.2.0] - 2026-12-13
+
 ### Added
 - Anti-AI Design playbook for UI tasks, with automatic installation and task-specific context selection.
 - Compact plan stress-testing, verified workflow learning and agent architecture playbooks, with task-specific context selection.
@@ -9,6 +11,9 @@
 
 ### Changed
 - Refine UI detail, delegation handoffs, review findings, commit messages and safe instruction compression. Update the Caveman original to its current reviewed pin.
+
+### Upgrade
+- Existing profile, adapter and original selections are preserved. Review the new local playbooks and optional originals before updating consumers. Revert the consumer update PR to roll back.
 
 ## [v1.1.0] - 2026-11-29
 
